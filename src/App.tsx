@@ -101,14 +101,25 @@ function CategoryCard({ category, onClick }: { category: Category; onClick: () =
   const [ref, loading] = useSkeleton<HTMLButtonElement>(loaded);
 
   return (
-    <button ref={ref} data-loading={loading} onClick={onClick} className="reveal reveal-up category-card group text-left">
-      <div data-sk className="relative aspect-square overflow-hidden rounded-[16px] bg-[#eef2f6]">
+    <button
+      ref={ref}
+      data-loading={loading}
+      onClick={onClick}
+      className="reveal reveal-up category-card group flex flex-col rounded-[18px] border border-[#e4e7ec] bg-white p-3 text-left hover:border-[#074cbb]"
+    >
+      <div data-sk className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] bg-[#eef2f6]">
         <SmartImage src={category.image} alt="" onReady={() => setLoaded(true)} className="h-full w-full object-cover group-hover:scale-105" />
+        <span className="absolute left-2.5 top-2.5 rounded-full bg-[#ffd800] px-2.5 py-0.5 text-[11px] font-black text-[#082d70]">
+          {category.number}
+        </span>
       </div>
-      <span data-sk className="mt-3 flex items-center justify-between font-black text-[#082d70]">
-        {category.label}
-        <Icon name="arrow" size={17} />
+      <span data-sk className="mt-3 flex items-center justify-between gap-2 text-sm font-black text-[#082d70] sm:text-base">
+        <span>{category.label}</span>
+        <Icon name="arrow" size={17} className="shrink-0" />
       </span>
+      <p data-sk className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#667085]">
+        {category.description}
+      </p>
     </button>
   );
 }
@@ -367,7 +378,14 @@ export default function App() {
     applySearchFilter(item);
   };
 
-  const popularTerms = ["Chair", "Lamp", "Kitchen", "Electronics", "Outdoor", "Storage"];
+  const popularTerms = [
+    "Electronics & Technology",
+    "Grocery & Essentials",
+    "Fashion & Apparel",
+    "Furniture & Home",
+    "Beauty & Personal Care",
+    "Travel & Lifestyle",
+  ];
 
   return (
     <div className="min-h-screen bg-white text-[#101828]">
@@ -763,7 +781,7 @@ export default function App() {
             <section className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
               <div className="reveal reveal-up mb-8 flex items-end justify-between gap-4">
                 <div>
-                  <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-[#0067e8]">Start exploring</p>
+                  <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-[#0067e8]">12 Departments</p>
                   <h2 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">Shop by category</h2>
                 </div>
                 <PillExpandButton
@@ -774,7 +792,7 @@ export default function App() {
                   }}
                 />
               </div>
-              <div className="reveal-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="reveal-grid grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {categories.map((category) => (
                   <CategoryCard
                     key={category.label}

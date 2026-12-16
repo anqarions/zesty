@@ -6,6 +6,7 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     -webkit-text-size-adjust: 100%;
+    font-family: "Manrope", Arial, sans-serif;
     scroll-behavior: smooth;
     touch-action: manipulation;
   }
@@ -21,6 +22,7 @@
   input,
   select,
   textarea {
+    font-family: inherit;
     touch-action: manipulation;
   }
 

@@ -98,7 +98,16 @@ export function NavRow({
     setPill({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, on: true });
   const clear = () => setPill((p) => ({ ...p, on: false }));
 
-  const items = ["Shop all", "Rooms", "Furniture", "Kitchen", "Electronics", "Outdoor", "Deals", "Ideas & inspiration"];
+  const items = [
+    "Shop all",
+    "Electronics & Technology",
+    "Grocery & Essentials",
+    "Fashion & Apparel",
+    "Furniture & Home",
+    "Beauty & Personal Care",
+    "Sports & Outdoors",
+    "Deals",
+  ];
 
   return (
     <nav
