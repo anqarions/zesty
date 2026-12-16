@@ -6,6 +6,7 @@ import { Icon, SmartImage } from "./Icons";
 export function ProductPage({
   product,
   favorite,
+  formatPrice,
   onToggleFavorite,
   onAddToCart,
   onBuyNow,
@@ -15,6 +16,7 @@ export function ProductPage({
 }: {
   product: Product;
   favorite: boolean;
+  formatPrice: (usd: number) => string;
   onToggleFavorite: (name: string) => void;
   onAddToCart: (product: Product, color: string, quantity: number) => void;
   onBuyNow: (product: Product, color: string, quantity: number) => void;
@@ -96,11 +98,11 @@ export function ProductPage({
           <h1 className="mt-3 text-3xl font-black tracking-[-0.04em] text-[#101828] sm:text-4xl">{product.name}</h1>
 
           <div className="mt-4 flex items-baseline gap-3">
-            <span className="text-4xl font-black text-[#074cbb]">${product.price}</span>
-            <span className="text-lg text-[#667085] line-through">${product.oldPrice}</span>
+            <span className="text-4xl font-black text-[#074cbb]">{formatPrice(product.price)}</span>
+            <span className="text-lg text-[#667085] line-through">{formatPrice(product.oldPrice)}</span>
             {savings > 0 && (
               <span className="rounded-full bg-[#ffd800] px-3 py-1 text-xs font-black text-[#082d70]">
-                Save ${savings}
+                Save {formatPrice(savings)}
               </span>
             )}
           </div>
@@ -152,7 +154,7 @@ export function ProductPage({
 
             <AddToCartButton
               variant="dark"
-              label={`Add to cart · $${product.price * quantity}`}
+              label={`Add to cart · ${formatPrice(product.price * quantity)}`}
               onClick={() => onAddToCart(product, selectedColor, quantity)}
               className="h-12 flex-1 rounded-full"
             />
@@ -201,7 +203,7 @@ export function ProductPage({
             <div className="grid gap-3 border-t border-[#e4e7ec] pt-4 text-xs font-semibold text-[#082d70] sm:grid-cols-2">
               <div className="flex items-center gap-2">
                 <Icon name="truck" size={16} className="text-[#074cbb]" />
-                Free delivery over $75
+                Free delivery over {formatPrice(75)}
               </div>
               <div className="flex items-center gap-2">
                 <Icon name="shield" size={16} className="text-[#074cbb]" />
@@ -237,8 +239,8 @@ export function ProductPage({
               <p className="mt-3 text-xs font-bold uppercase tracking-wide text-[#667085]">{item.category}</p>
               <h3 className="mt-0.5 text-base font-black text-[#101828]">{item.name}</h3>
               <div className="mt-1.5 flex items-baseline gap-2">
-                <span className="text-base font-black text-[#074cbb]">${item.price}</span>
-                <span className="text-xs text-[#667085] line-through">${item.oldPrice}</span>
+                <span className="text-base font-black text-[#074cbb]">{formatPrice(item.price)}</span>
+                <span className="text-xs text-[#667085] line-through">{formatPrice(item.oldPrice)}</span>
               </div>
             </button>
           ))}

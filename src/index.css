@@ -47,29 +47,29 @@
 }
 
 :root {
-  --spring: cubic-bezier(0.22, 1.25, 0.36, 1);
+  --spring: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Global tactile spring response */
+/* Crisp, subtle tactile button response (no jittery bounce) */
 @layer components {
   button,
   a {
     -webkit-tap-highlight-color: transparent;
     transition:
-      transform 340ms var(--spring),
-      color 180ms ease,
-      background-color 180ms ease,
-      border-color 180ms ease,
-      box-shadow 260ms var(--out),
-      opacity 180ms ease;
+      transform 180ms var(--out),
+      color 160ms ease,
+      background-color 160ms ease,
+      border-color 160ms ease,
+      box-shadow 200ms ease,
+      opacity 160ms ease;
   }
 
   button:active,
   a:active {
-    transform: scale(0.95);
-    transition-duration: 90ms;
+    transform: scale(0.98);
+    transition-duration: 75ms;
   }
 }
 
@@ -352,41 +352,41 @@
 /* Interactive buttons */
 @media (hover: hover) and (pointer: fine) {
   .btn-lift:hover {
-    transform: translate3d(0, -3px, 0);
-    box-shadow: 0 10px 22px rgb(7 27 59 / 22%);
+    transform: translate3d(0, -1.5px, 0);
+    box-shadow: 0 8px 18px rgb(7 27 59 / 16%);
   }
 
   .btn-arrow:hover svg {
-    transform: translate3d(5px, 0, 0);
+    transform: translate3d(4px, 0, 0);
   }
 
   .icon-button:hover {
-    transform: scale(1.1);
-    box-shadow: 0 8px 18px rgb(8 45 112 / 20%);
+    transform: scale(1.06);
+    box-shadow: 0 6px 14px rgb(8 45 112 / 14%);
   }
 
   .promo-card:hover {
-    transform: translate3d(0, -6px, 0);
-    box-shadow: 0 20px 42px rgb(8 45 112 / 18%);
+    transform: translate3d(0, -4px, 0);
+    box-shadow: 0 18px 36px rgb(8 45 112 / 14%);
   }
 
   .category-card:hover,
   .product-card:hover {
-    transform: translate3d(0, -6px, 0);
-    box-shadow: 0 16px 36px rgb(8 45 112 / 11%);
+    transform: translate3d(0, -4px, 0);
+    box-shadow: 0 14px 30px rgb(8 45 112 / 10%);
   }
 }
 
 .btn-lift:active {
-  transform: translate3d(0, 1px, 0) scale(0.97);
+  transform: scale(0.98);
 }
 
 .btn-arrow svg {
-  transition: transform 360ms var(--spring);
+  transition: transform 220ms var(--out);
 }
 
 .icon-button:active {
-  transform: scale(0.88);
+  transform: scale(0.94);
 }
 
 /* Interactive spotlight tilt cards */

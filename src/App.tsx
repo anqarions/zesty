@@ -1,14 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AddToCartButton, PillExpandButton } from "./components/AnimatedControls";
 import { CartDrawer, type CartItem } from "./components/CartDrawer";
 import { CheckoutModal } from "./components/CheckoutModal";
 import { AccountModal, LocationModal, StoreLocatorModal } from "./components/HeaderModals";
-import { CircleArrowButton, Icon, renderHighlightedMatch, SmartImage } from "./components/Icons";
-import { InteractiveRoomExplorer, ZestyStoriesSection } from "./components/InteractiveDiscovery";
+import { BrandLogo, CircleArrowButton, Icon, renderHighlightedMatch, SmartImage } from "./components/Icons";
+import { ZestyStoriesSection } from "./components/InteractiveDiscovery";
 import { ProductModal } from "./components/ProductModal";
 import { ProductPage } from "./components/ProductPage";
 import { WishlistDrawer } from "./components/WishlistDrawer";
 import { categories, getProductById, products, type Category, type Product } from "./data/catalog";
+import {
+  CURRENCIES,
+  fetchLiveRates,
+  formatMoney,
+  getCurrencyOption,
+  getFallbackRates,
+  SHIPPING_COUNTRIES,
+  type ShippingCountry,
+} from "./data/currency";
 import { NavRow, useHideOnScroll, usePointerSpotlight, useRipple, useScrollProgress, useSkeleton } from "./motion";
 
 function getProductIdFromPath(): string | null {
@@ -27,6 +36,7 @@ const searchPlaceholders = [
 function ProductCard({
   product,
   favorite,
+  formatPrice,
   onFavorite,
   onAdd,
   onQuickView,
@@ -34,6 +44,7 @@ function ProductCard({
 }: {
   product: Product;
   favorite: boolean;
+  formatPrice: (usd: number) => string;
   onFavorite: () => void;
   onAdd: () => void;
   onQuickView: () => void;
@@ -63,7 +74,7 @@ function ProductCard({
             src={product.image}
             alt={product.name}
             onReady={() => setLoaded(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
           />
         </button>
         <span className="pointer-events-none absolute left-3 top-3 rounded-sm bg-[#ffd800] px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-[#082d70] shadow-xs">
@@ -83,7 +94,7 @@ function ProductCard({
         <button
           type="button"
           onClick={onQuickView}
-          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-black text-[#082d70] opacity-100 shadow-md backdrop-blur-xs transition-all duration-250 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-black text-[#082d70] opacity-100 shadow-md backdrop-blur-xs transition-all duration-200 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Icon name="eye" size={14} /> Quick view
         </button>
@@ -104,15 +115,15 @@ function ProductCard({
           </button>
         </h3>
         <div data-sk className="mt-3 flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-xl font-black text-[#074cbb]">${product.price}</span>
-            <span className="text-sm text-[#667085] line-through">${product.oldPrice}</span>
+          <div className="flex flex-wrap items-baseline gap-1.5">
+            <span className="text-xl font-black text-[#074cbb]">{formatPrice(product.price)}</span>
+            <span className="text-xs text-[#667085] line-through">{formatPrice(product.oldPrice)}</span>
           </div>
           <AddToCartButton
             variant="dark"
             label="Add to cart"
             onClick={onAdd}
-            className="min-w-[132px] rounded-xl"
+            className="min-w-[128px] rounded-xl"
           />
         </div>
       </div>
@@ -151,7 +162,7 @@ function CategoryCard({ category, active, onClick }: { category: Category; activ
       </div>
       <span data-sk className="mt-3 flex items-center justify-between gap-2 text-sm font-black text-[#082d70] sm:text-base">
         <span>{category.label}</span>
-        <Icon name="arrow" size={17} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
+        <Icon name="arrow" size={17} className="shrink-0 transition-transform duration-200 group-hover:translate-x-1" />
       </span>
       <p data-sk className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#667085]">
         {category.description}
@@ -179,12 +190,22 @@ export default function App() {
     }
   });
   const [promoCode, setPromoCode] = useState("");
-  const [locationLabel, setLocationLabel] = useState("Brooklyn, 11201");
+  const [locationLabel, setLocationLabel] = useState(() => localStorage.getItem("zzestybd-location-v1") || "Dhaka, 1205");
+  const [activeCountry, setActiveCountry] = useState<ShippingCountry>(
+    () =>
+      SHIPPING_COUNTRIES.find((c) => c.code === localStorage.getItem("zzestybd-country-v1")) ??
+      SHIPPING_COUNTRIES[0],
+  );
+  const [currencyCode, setCurrencyCode] = useState(() => localStorage.getItem("zzestybd-currency-v1") || "USD");
+  const [fxRates, setFxRates] = useState<Record<string, number>>(() => getFallbackRates());
+  const [ratesLive, setRatesLive] = useState(false);
+
   const [userName, setUserName] = useState<string | null>(() => localStorage.getItem("zesty-user-v1"));
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [activeProductId, setActiveProductId] = useState<string | null>(() => getProductIdFromPath());
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
@@ -198,11 +219,34 @@ export default function App() {
 
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const mobileSearchBoxRef = useRef<HTMLDivElement>(null);
+  const currencyRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
   const activeProduct = useMemo(() => (activeProductId ? getProductById(activeProductId) ?? null : null), [activeProductId]);
   const scrollProgress = useScrollProgress();
+  const currentCurrency = useMemo(() => getCurrencyOption(currencyCode), [currencyCode]);
+
+  const formatPrice = useCallback(
+    (usdAmount: number, exact = false) => formatMoney(usdAmount, currencyCode, fxRates, exact),
+    [currencyCode, fxRates],
+  );
+
+  useEffect(() => {
+    let active = true;
+    fetchLiveRates().then(({ rates, isLive }) => {
+      if (!active) return;
+      setFxRates(rates);
+      setRatesLive(isLive);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("zzestybd-currency-v1", currencyCode);
+  }, [currencyCode]);
 
   useEffect(() => {
     const interval = window.setInterval(() => {
@@ -295,6 +339,9 @@ export default function App() {
       if (!inDesktop && !inMobile) {
         setSearchOpen(false);
       }
+      if (currencyRef.current && !currencyRef.current.contains(target)) {
+        setCurrencyOpen(false);
+      }
     };
     document.addEventListener("mousedown", handlePointerDown);
     return () => document.removeEventListener("mousedown", handlePointerDown);
@@ -302,6 +349,15 @@ export default function App() {
 
   useRipple();
   const scrolledDown = useHideOnScroll();
+
+  const handleSelectCountry = (country: ShippingCountry) => {
+    setActiveCountry(country);
+    setLocationLabel(country.defaultCity);
+    setCurrencyCode(country.currencyCode);
+    localStorage.setItem("zzestybd-country-v1", country.code);
+    localStorage.setItem("zzestybd-location-v1", country.defaultCity);
+    setToast({ text: `Shipping to ${country.flag} ${country.name} (${country.currencyCode})` });
+  };
 
   const navigateHome = (scrollToId?: string) => {
     if (window.location.pathname !== "/") {
@@ -455,10 +511,10 @@ export default function App() {
   ];
 
   const marqueeItems = [
-    "Free delivery on orders over $75",
+    `Free delivery on orders over ${formatPrice(75)}`,
     "12 curated departments",
-    "Interactive room lookbook & color palettes",
-    "Easy returns for 30 days",
+    "Worldwide shipping to 7 countries",
+    `Live currency: ${currentCurrency.flag} ${currentCurrency.code}`,
     "Use code ZESTY20 for 20% off",
   ];
 
@@ -478,7 +534,7 @@ export default function App() {
 
       <header className="pointer-events-none sticky top-0 z-40">
         <div className="pointer-events-auto relative z-10 bg-[#074cbb] text-white">
-          <div className="flex h-[64px] w-full items-center gap-2.5 px-3 sm:px-5 md:h-[72px] lg:gap-4 lg:px-6">
+          <div className="flex h-[64px] w-full items-center gap-2 px-3 sm:px-5 md:h-[72px] lg:gap-3 lg:px-6">
             <button
               type="button"
               className="icon-button grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10 lg:hidden"
@@ -497,20 +553,20 @@ export default function App() {
                 setQuery("");
                 navigateHome();
               }}
-              aria-label="Zesty home"
+              aria-label="zzestybd home"
             >
-              <span className="grid size-9 place-items-center rounded-full bg-[#ffd800] text-base font-black text-[#074cbb]">
-                Z
+              <span className="grid size-9 place-items-center rounded-xl bg-[#ffd800] text-[#074cbb] shadow-xs">
+                <BrandLogo size={24} />
               </span>
-              <span className="text-[21px] font-black tracking-[-0.04em]">zesty</span>
+              <span className="text-[19px] font-black tracking-[-0.04em] sm:text-[21px]">zzestybd</span>
             </a>
 
             <button
               type="button"
               onClick={() => setLocationOpen(true)}
-              className="nav-action hidden h-10 items-center gap-2 border-l border-white/25 pl-4 pr-2 text-left text-sm font-semibold lg:flex"
+              className="nav-action hidden h-10 items-center gap-2 border-l border-white/25 pl-3 pr-2 text-left text-sm font-semibold lg:flex"
             >
-              <Icon name="location" size={19} />
+              <span className="text-lg leading-none">{activeCountry.flag}</span>
               <span>
                 <span className="block text-[11px] font-medium text-blue-100">Delivery to</span>
                 {locationLabel}
@@ -602,7 +658,7 @@ export default function App() {
                                   {renderHighlightedMatch(item.name, query)}
                                 </p>
                                 <p className="text-xs text-[#98a2b3]">
-                                  {item.category} · ${item.price}
+                                  {item.category} · {formatPrice(item.price)}
                                 </p>
                               </div>
                               <span className="text-xs font-black text-[#074cbb]">View</span>
@@ -635,14 +691,69 @@ export default function App() {
               </div>
             </div>
 
-            <div className="ml-auto flex items-center gap-1.5 sm:gap-2 md:ml-0">
+            <div className="ml-auto flex items-center gap-1 sm:gap-2 md:ml-0">
+              {/* Live Currency Switcher */}
+              <div className="relative" ref={currencyRef}>
+                <button
+                  type="button"
+                  onClick={() => setCurrencyOpen((o) => !o)}
+                  aria-label="Change currency"
+                  aria-expanded={currencyOpen}
+                  className="flex h-9 items-center gap-1.5 rounded-full bg-[#082d70] px-2.5 text-xs font-extrabold text-white hover:bg-[#062255] sm:px-3"
+                >
+                  <span>{currentCurrency.flag}</span>
+                  <span>{currentCurrency.code}</span>
+                  <Icon name="chevron" size={14} />
+                </button>
+
+                {currencyOpen && (
+                  <div className="animate-modal-in absolute right-0 top-11 z-50 w-64 overflow-hidden rounded-2xl border border-[#e4e7ec] bg-white text-[#101828] shadow-2xl">
+                    <div className="flex items-center justify-between border-b border-[#eaecf0] bg-[#f8fafc] px-3.5 py-2.5">
+                      <span className="text-[11px] font-black uppercase tracking-wider text-[#082d70]">
+                        Select Currency ({CURRENCIES.length})
+                      </span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${ratesLive ? "bg-[#dcfce7] text-[#166534]" : "bg-[#e8f1fe] text-[#074cbb]"}`}>
+                        {ratesLive ? "Live FX" : "Standard"}
+                      </span>
+                    </div>
+                    <div className="max-h-72 overflow-y-auto py-1">
+                      {CURRENCIES.map((curr) => {
+                        const selected = curr.code === currencyCode;
+                        return (
+                          <button
+                            key={curr.code}
+                            type="button"
+                            onClick={() => {
+                              setCurrencyCode(curr.code);
+                              setCurrencyOpen(false);
+                              setToast({ text: `Prices switched to ${curr.flag} ${curr.name} (${curr.code})` });
+                            }}
+                            className={`flex w-full items-center justify-between px-3.5 py-2 text-left text-xs transition-colors ${
+                              selected ? "bg-[#e8f1fe] font-black text-[#074cbb]" : "font-semibold text-[#101828] hover:bg-[#f8fafc]"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <span className="text-base">{curr.flag}</span>
+                              <span>{curr.name}</span>
+                            </span>
+                            <span className="font-black text-[#475467]">
+                              {curr.symbol.trim()} {curr.code}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <button
                 type="button"
                 onClick={() => setWishlistOpen(true)}
-                className="nav-action relative flex items-center gap-1.5 px-2 text-sm font-semibold"
+                className="nav-action relative flex items-center gap-1.5 px-1.5 text-sm font-semibold sm:px-2"
                 aria-label={`Saved moodboard with ${favorites.length} items`}
               >
-                <Icon name="heart" size={22} />
+                <Icon name="heart" size={21} />
                 <span className="hidden xl:inline">Saved</span>
                 {favorites.length > 0 && (
                   <span
@@ -657,20 +768,20 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAccountOpen(true)}
-                className="nav-action flex items-center gap-2 px-2 text-sm font-semibold"
+                className="nav-action flex items-center gap-2 px-1.5 text-sm font-semibold sm:px-2"
                 aria-label="Account"
               >
-                <Icon name="user" />
-                <span className="hidden xl:inline">{userName ? `Hi, ${userName}` : "Hi, sign in"}</span>
+                <Icon name="user" size={21} />
+                <span className="hidden xl:inline">{userName ? `Hi, ${userName}` : "Sign in"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
-                className="nav-action relative flex items-center gap-2 px-2 text-sm font-semibold"
+                className="nav-action relative flex items-center gap-2 px-1.5 text-sm font-semibold sm:px-2"
                 aria-label={`Cart with ${cartCount} items`}
               >
-                <Icon name="bag" size={24} />
+                <Icon name="bag" size={23} />
                 <span className="hidden xl:inline">Cart</span>
                 <span
                   key={cartCount}
@@ -684,7 +795,7 @@ export default function App() {
 
           {/* Mobile always-open full-width searchbar (never folds into a single icon) */}
           <div className="relative px-3 pb-3 md:hidden" ref={mobileSearchBoxRef}>
-            <div className="relative z-50 overflow-hidden rounded-2xl bg-white text-[#101828] shadow-[0_8px_24px_rgba(6,43,104,0.22)]">
+            <div className="relative z-40 overflow-hidden rounded-2xl bg-white text-[#101828] shadow-[0_8px_24px_rgba(6,43,104,0.22)]">
               <div className="flex h-11 items-center">
                 <button
                   type="button"
@@ -750,7 +861,7 @@ export default function App() {
                           <img src={item.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm">{renderHighlightedMatch(item.name, query)}</p>
-                            <p className="text-xs text-[#98a2b3]">{item.category} · ${item.price}</p>
+                            <p className="text-xs text-[#98a2b3]">{item.category} · {formatPrice(item.price)}</p>
                           </div>
                           <span className="text-xs font-black text-[#074cbb]">View</span>
                         </button>
@@ -800,6 +911,7 @@ export default function App() {
           <ProductPage
             product={activeProduct}
             favorite={favorites.includes(activeProduct.name)}
+            formatPrice={(usd) => formatPrice(usd)}
             onToggleFavorite={toggleFavorite}
             onAddToCart={(product, color, quantity) => addToCart(product, color, quantity)}
             onBuyNow={(product, color, quantity) => {
@@ -823,16 +935,16 @@ export default function App() {
                 <div className="absolute inset-0 bg-gradient-to-r from-[#071b3b]/80 via-[#071b3b]/30 to-transparent" />
                 <div className="relative flex h-full max-w-[590px] flex-col items-start justify-end p-6 text-white sm:p-10 lg:p-14">
                   <span className="float-gentle mb-auto rounded-full bg-[#ffd800] px-3.5 py-1.5 text-xs font-black uppercase tracking-[0.12em] text-[#082d70] shadow-md">
-                    Fresh spaces · 12 departments
+                    zzestybd · 12 departments · 7 countries
                   </span>
                   <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[#ffe55c] sm:text-sm">
-                    The Zesty discovery event
+                    The global home & lifestyle event
                   </p>
                   <h1 className="text-[40px] font-black leading-[0.95] tracking-[-0.05em] sm:text-[62px]">
                     Big style for real life.
                   </h1>
                   <p className="mt-4 max-w-md text-sm leading-6 text-white/90 sm:mt-5 sm:text-lg sm:leading-7">
-                    Explore interactive room ideas, daily lookbook stories, and everyday essentials across 12 departments.
+                    Explore 12 departments, daily lookbook stories, and live multi-currency pricing with shipping to 7 countries.
                   </p>
                   <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
                     <button
@@ -870,12 +982,12 @@ export default function App() {
                 </article>
                 <article className="promo-card tilt-card flex min-h-[240px] flex-col justify-between rounded-[22px] bg-[#073c92] p-7 text-white lg:min-h-[265px]">
                   <span className="tilt-sheen" aria-hidden="true" />
-                  <p className="text-xs font-black uppercase tracking-[0.13em] text-[#ffe55c]">Pickup today</p>
+                  <p className="text-xs font-black uppercase tracking-[0.13em] text-[#ffe55c]">Pickup & global shipping</p>
                   <div>
                     <h2 className="max-w-[240px] text-2xl font-black leading-[1.04] tracking-[-0.04em] sm:text-3xl">
                       Ready when you are.
                     </h2>
-                    <p className="mt-2.5 text-sm leading-6 text-blue-100">Order online, collect at your local store.</p>
+                    <p className="mt-2.5 text-sm leading-6 text-blue-100">Order online, collect in store or ship worldwide.</p>
                     <button
                       type="button"
                       onClick={() => setStoreOpen(true)}
@@ -889,13 +1001,13 @@ export default function App() {
             </section>
 
             {/* Tap-through Lookbook Stories */}
-            <ZestyStoriesSection onOpenProduct={(p) => setQuickViewProduct(p)} />
+            <ZestyStoriesSection formatPrice={(usd) => formatPrice(usd)} onOpenProduct={(p) => setQuickViewProduct(p)} />
 
             <section className="reveal reveal-up border-y border-[#d0d5dd] bg-[#f8fafc]">
               <div className="mx-auto grid max-w-[1440px] divide-y divide-[#d0d5dd] px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6 lg:px-8">
                 {[
-                  ["Fast your way", "Delivery, pickup, or ship to home"],
-                  ["Interactive discovery", "Explore room pins, stories & palettes"],
+                  ["Shipping to 7 countries", "BD, US, UK, CA, AE, IN & JP"],
+                  ["Live 15+ currencies", "Instant USD, BDT, JPY, INR & more"],
                   ["Help when needed", "Real support from real people"],
                 ].map(([title, text], index) => (
                   <div className="flex gap-4 py-5 sm:px-6 first:pl-0" key={title}>
@@ -934,12 +1046,6 @@ export default function App() {
                 ))}
               </div>
             </section>
-
-            {/* Interactive Room Studio with Hotspots & Palette Swatches */}
-            <InteractiveRoomExplorer
-              onQuickView={(p) => setQuickViewProduct(p)}
-              onOpenPage={openProductPage}
-            />
 
             <section id="shop" className="bg-[#f3f6fa] py-14 lg:py-20">
               <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
@@ -1005,6 +1111,7 @@ export default function App() {
                         key={product.id}
                         product={product}
                         favorite={favorites.includes(product.name)}
+                        formatPrice={(usd) => formatPrice(usd)}
                         onFavorite={() => toggleFavorite(product.name)}
                         onAdd={() => addToCart(product)}
                         onQuickView={() => setQuickViewProduct(product)}
@@ -1048,7 +1155,7 @@ export default function App() {
               </article>
               <article className="reveal reveal-right flex min-h-[420px] flex-col justify-between rounded-[22px] bg-[#ffd800] p-8 text-[#082d70] sm:min-h-[460px] sm:p-12">
                 <div className="flex items-center justify-between border-b border-[#082d70]/25 pb-5">
-                  <p className="text-xs font-black uppercase tracking-[0.14em]">The Zesty edit · 01</p>
+                  <p className="text-xs font-black uppercase tracking-[0.14em]">The zzestybd edit · 01</p>
                   <span className="text-sm font-bold">Living room</span>
                 </div>
                 <div>
@@ -1070,8 +1177,11 @@ export default function App() {
       <footer className="overflow-hidden bg-[#062b68] text-white">
         <div className="mx-auto grid max-w-[1440px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-4 lg:px-8">
           <div>
-            <div className="flex items-center gap-2 text-2xl font-black tracking-[-0.04em]">
-              <span className="grid size-10 place-items-center rounded-full bg-[#ffd800] text-[#074cbb]">Z</span> zesty
+            <div className="flex items-center gap-2.5 text-2xl font-black tracking-[-0.04em]">
+              <span className="grid size-10 place-items-center rounded-xl bg-[#ffd800] text-[#074cbb]">
+                <BrandLogo size={26} />
+              </span>
+              zzestybd
             </div>
             <p className="mt-4 max-w-xs text-sm leading-6 text-blue-100">Good design, useful things, and fair prices for every kind of home.</p>
           </div>
@@ -1102,40 +1212,78 @@ export default function App() {
             </div>
           ))}
         </div>
+
+        {/* Delivery to & 7 shipping countries with flags */}
+        <div className="border-t border-white/15 bg-[#052355]/70">
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.14em] text-[#ffe55c]">
+                Delivery to · We ship to 7 countries
+              </p>
+              <p className="mt-1 text-sm text-blue-100">
+                Currently delivering to <span className="font-bold text-white">{activeCountry.flag} {activeCountry.name} ({locationLabel})</span> · Currency: <span className="font-bold text-white">{currentCurrency.flag} {currentCurrency.code}</span>
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {SHIPPING_COUNTRIES.map((country) => {
+                const selected = country.code === activeCountry.code;
+                return (
+                  <button
+                    key={country.code}
+                    type="button"
+                    onClick={() => handleSelectCountry(country)}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                      selected
+                        ? "border-[#ffd800] bg-[#ffd800] text-[#082d70]"
+                        : "border-white/20 bg-white/5 text-white hover:border-white/50 hover:bg-white/15"
+                    }`}
+                  >
+                    <span className="text-base leading-none">{country.flag}</span>
+                    <span>{country.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         <div className="border-t border-white/20 px-4 py-4 text-center text-xs text-blue-200">
-          © 2026 Zesty Home · Built by Anqarion. Designed for everyday living.
+          © 2026 zzestybd · Built by Anqarion. Designed for everyday living.
         </div>
         <div className="select-none overflow-hidden px-3 pt-2 text-center sm:px-6">
           <p
             aria-hidden="true"
-            className="translate-y-[16%] text-[24vw] font-black leading-[0.76] tracking-[-0.06em] text-white sm:text-[20vw] lg:text-[18vw]"
+            className="translate-y-[16%] text-[17vw] font-black leading-[0.76] tracking-[-0.06em] text-white sm:text-[15vw] lg:text-[13vw]"
           >
-            Zesty
+            zzestybd
           </p>
         </div>
       </footer>
 
       {toast && (
-        <div className="animate-toast-in fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-[#082d70] py-2.5 pl-4 pr-2.5 text-sm font-bold text-white shadow-2xl">
+        <div className="animate-toast-in fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-[#082d70] py-2.5 pl-4 pr-3 text-sm font-bold text-white shadow-2xl">
           <span>{toast.text}</span>
-          <button
-            type="button"
-            onClick={() => {
-              const target = toast.action;
-              setToast(null);
-              if (target === "wishlist") setWishlistOpen(true);
-              else setCartOpen(true);
-            }}
-            className="rounded-full bg-[#ffd800] px-3.5 py-1 text-xs font-black text-[#082d70]"
-          >
-            {toast.action === "wishlist" ? "View saved" : "View cart"}
-          </button>
+          {toast.action && (
+            <button
+              type="button"
+              onClick={() => {
+                const target = toast.action;
+                setToast(null);
+                if (target === "wishlist") setWishlistOpen(true);
+                else setCartOpen(true);
+              }}
+              className="rounded-full bg-[#ffd800] px-3.5 py-1 text-xs font-black text-[#082d70]"
+            >
+              {toast.action === "wishlist" ? "View saved" : "View cart"}
+            </button>
+          )}
         </div>
       )}
 
       <ProductModal
         product={quickViewProduct}
         favorite={quickViewProduct ? favorites.includes(quickViewProduct.name) : false}
+        formatPrice={(usd) => formatPrice(usd)}
         onToggleFavorite={toggleFavorite}
         onAddToCart={addToCart}
         onOpenFullPage={openProductPage}
@@ -1146,6 +1294,7 @@ export default function App() {
         open={cartOpen}
         items={cart}
         promoCode={promoCode}
+        formatPrice={formatPrice}
         onApplyPromo={setPromoCode}
         onUpdateQty={updateCartQty}
         onRemove={removeFromCart}
@@ -1160,6 +1309,7 @@ export default function App() {
       <WishlistDrawer
         open={wishlistOpen}
         favoriteNames={favorites}
+        formatPrice={(usd) => formatPrice(usd)}
         onToggleFavorite={toggleFavorite}
         onAddToCart={(product) => addToCart(product)}
         onOpenPage={openProductPage}
@@ -1172,6 +1322,7 @@ export default function App() {
         promoCode={promoCode}
         defaultCityZip={locationLabel}
         userName={userName}
+        formatPrice={formatPrice}
         onOrderComplete={() => {
           setCart([]);
           setPromoCode("");
@@ -1182,7 +1333,11 @@ export default function App() {
       <LocationModal
         open={locationOpen}
         currentLocation={locationLabel}
-        onSave={setLocationLabel}
+        onSave={(loc) => {
+          setLocationLabel(loc);
+          localStorage.setItem("zzestybd-location-v1", loc);
+        }}
+        onSelectCountry={handleSelectCountry}
         onClose={() => setLocationOpen(false)}
       />
 

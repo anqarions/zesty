@@ -1,15 +1,18 @@
 import { useEffect, useState } from "react";
+import { SHIPPING_COUNTRIES, type ShippingCountry } from "../data/currency";
 import { Icon } from "./Icons";
 
 export function LocationModal({
   open,
   currentLocation,
   onSave,
+  onSelectCountry,
   onClose,
 }: {
   open: boolean;
   currentLocation: string;
   onSave: (location: string) => void;
+  onSelectCountry: (country: ShippingCountry) => void;
   onClose: () => void;
 }) {
   const [value, setValue] = useState(currentLocation);
@@ -19,8 +22,6 @@ export function LocationModal({
   }, [currentLocation, open]);
 
   if (!open) return null;
-
-  const presets = ["Brooklyn, 11201", "Manhattan, 10012", "Austin, 78701", "Seattle, 98101"];
 
   return (
     <div
@@ -63,20 +64,24 @@ export function LocationModal({
           </button>
         </form>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          {presets.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => {
-                onSave(preset);
-                onClose();
-              }}
-              className="rounded-full border border-[#d0d5dd] px-3 py-1.5 text-xs font-bold text-[#082d70] hover:border-[#074cbb] hover:bg-[#e8f1fe]"
-            >
-              {preset}
-            </button>
-          ))}
+        <div className="mt-4">
+          <p className="text-[11px] font-black uppercase tracking-wider text-[#667085]">We ship to 7 countries</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {SHIPPING_COUNTRIES.map((country) => (
+              <button
+                key={country.code}
+                type="button"
+                onClick={() => {
+                  onSelectCountry(country);
+                  onClose();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#d0d5dd] px-3 py-1.5 text-xs font-bold text-[#082d70] hover:border-[#074cbb] hover:bg-[#e8f1fe]"
+              >
+                <span>{country.flag}</span>
+                <span>{country.name}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -114,7 +119,7 @@ export function AccountModal({
       <div className="animate-modal-in mobile-sheet-in w-full max-w-md rounded-t-[24px] bg-white p-6 shadow-2xl sm:rounded-[22px]">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-black text-[#101828]">
-            {userName ? `Welcome back, ${userName}` : "Sign in to Zesty"}
+            {userName ? `Welcome back, ${userName}` : "Sign in to zzestybd"}
           </h2>
           <button type="button" onClick={onClose} aria-label="Close sign in modal" className="grid size-8 place-items-center rounded-full hover:bg-[#f2f4f7]">
             <Icon name="close" size={18} />

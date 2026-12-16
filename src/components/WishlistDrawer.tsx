@@ -5,6 +5,7 @@ import { Icon } from "./Icons";
 export function WishlistDrawer({
   open,
   favoriteNames,
+  formatPrice,
   onToggleFavorite,
   onAddToCart,
   onOpenPage,
@@ -12,6 +13,7 @@ export function WishlistDrawer({
 }: {
   open: boolean;
   favoriteNames: string[];
+  formatPrice: (usd: number) => string;
   onToggleFavorite: (name: string) => void;
   onAddToCart: (product: Product) => void;
   onOpenPage: (product: Product) => void;
@@ -33,8 +35,8 @@ export function WishlistDrawer({
   const savedProducts = products.filter((p) => favoriteNames.includes(p.name));
 
   const copyMoodboard = () => {
-    const summary = savedProducts.map((p) => `${p.name} ($${p.price})`).join(", ");
-    navigator.clipboard?.writeText(`My Zesty Moodboard: ${summary}`).catch(() => {});
+    const summary = savedProducts.map((p) => `${p.name} (${formatPrice(p.price)})`).join(", ");
+    navigator.clipboard?.writeText(`My zzestybd Moodboard: ${summary}`).catch(() => {});
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   };
@@ -126,7 +128,7 @@ export function WishlistDrawer({
                       </button>
                     </div>
                     <p className="text-xs font-semibold text-[#667085]">
-                      {item.category} · <span className="font-black text-[#074cbb]">${item.price}</span>
+                      {item.category} · <span className="font-black text-[#074cbb]">{formatPrice(item.price)}</span>
                     </p>
                     <div className="mt-auto flex items-center gap-2 pt-2">
                       <button

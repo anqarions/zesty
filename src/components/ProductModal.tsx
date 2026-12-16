@@ -6,6 +6,7 @@ import { Icon, SmartImage } from "./Icons";
 export function ProductModal({
   product,
   favorite,
+  formatPrice,
   onToggleFavorite,
   onAddToCart,
   onOpenFullPage,
@@ -13,6 +14,7 @@ export function ProductModal({
 }: {
   product: Product | null;
   favorite: boolean;
+  formatPrice: (usd: number) => string;
   onToggleFavorite: (name: string) => void;
   onAddToCart: (product: Product, color: string, quantity: number) => void;
   onOpenFullPage: (product: Product) => void;
@@ -102,11 +104,11 @@ export function ProductModal({
           <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-[#101828] sm:text-3xl">{product.name}</h2>
 
           <div className="mt-3 flex items-baseline gap-2.5">
-            <span className="text-3xl font-black text-[#074cbb]">${product.price}</span>
-            <span className="text-base text-[#667085] line-through">${product.oldPrice}</span>
+            <span className="text-3xl font-black text-[#074cbb]">{formatPrice(product.price)}</span>
+            <span className="text-base text-[#667085] line-through">{formatPrice(product.oldPrice)}</span>
             {savings > 0 && (
               <span className="rounded-full bg-[#e8f1fe] px-2.5 py-0.5 text-xs font-extrabold text-[#074cbb]">
-                Save ${savings}
+                Save {formatPrice(savings)}
               </span>
             )}
           </div>
@@ -158,7 +160,7 @@ export function ProductModal({
 
             <AddToCartButton
               variant="dark"
-              label={`Add to cart · $${product.price * quantity}`}
+              label={`Add to cart · ${formatPrice(product.price * quantity)}`}
               onClick={() => {
                 onAddToCart(product, selectedColor, quantity);
                 window.setTimeout(onClose, 950);

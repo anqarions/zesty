@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { SuccessCheckBadge } from "./AnimatedControls";
 import { getCartTotals, type CartItem } from "./CartDrawer";
-import { Icon } from "./Icons";
+import { BrandLogo, Icon } from "./Icons";
 
 export function CheckoutModal({
   open,
@@ -9,6 +9,7 @@ export function CheckoutModal({
   promoCode,
   defaultCityZip,
   userName,
+  formatPrice,
   onOrderComplete,
   onClose,
 }: {
@@ -17,6 +18,7 @@ export function CheckoutModal({
   promoCode: string;
   defaultCityZip: string;
   userName: string | null;
+  formatPrice: (usd: number, exact?: boolean) => string;
   onOrderComplete: () => void;
   onClose: () => void;
 }) {
@@ -105,9 +107,11 @@ export function CheckoutModal({
       <div className="animate-modal-in mobile-sheet-in relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-[26px] bg-white shadow-[0_28px_80px_rgba(6,24,56,0.38)] sm:rounded-[24px]">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#eaecf0] bg-white px-6 py-4">
           <div className="flex items-center gap-3">
-            <span className="grid size-8 place-items-center rounded-full bg-[#ffd800] text-sm font-black text-[#074cbb]">Z</span>
+            <span className="grid size-8 place-items-center rounded-full bg-[#ffd800] text-[#074cbb]">
+              <BrandLogo size={20} />
+            </span>
             <h2 className="text-lg font-black text-[#101828]">
-              {step === "confirmed" ? "Order Confirmed" : "Zesty Checkout"}
+              {step === "confirmed" ? "Order Confirmed" : "zzestybd Checkout"}
             </h2>
           </div>
           <button
@@ -143,12 +147,12 @@ export function CheckoutModal({
                     <span className="text-[#475467]">
                       {item.quantity}× {item.name} ({item.color})
                     </span>
-                    <span className="font-bold text-[#101828]">${(item.price * item.quantity).toFixed(2)}</span>
+                    <span className="font-bold text-[#101828]">{formatPrice(item.price * item.quantity, true)}</span>
                   </div>
                 ))}
                 <div className="flex justify-between border-t border-[#e4e7ec] pt-2 font-black text-[#074cbb]">
                   <span>Total paid (Demo)</span>
-                  <span>${orderSnapshot.total.toFixed(2)}</span>
+                  <span>{formatPrice(orderSnapshot.total, true)}</span>
                 </div>
               </div>
             </div>
@@ -189,7 +193,7 @@ export function CheckoutModal({
                       }`}
                     >
                       <p className="text-sm font-black">Home delivery</p>
-                      <p className="mt-0.5 text-xs">Free over $75</p>
+                      <p className="mt-0.5 text-xs">Free over {formatPrice(75)}</p>
                     </button>
                     <button
                       type="button"
@@ -381,7 +385,7 @@ export function CheckoutModal({
                       type="submit"
                       className="btn-lift flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#ffd800] text-sm font-black text-[#082d70]"
                     >
-                      Place order · ${total.toFixed(2)}
+                      Place order · {formatPrice(total, true)}
                     </button>
                   </div>
                 </form>
@@ -401,7 +405,7 @@ export function CheckoutModal({
                       </p>
                     </div>
                     <span className="text-xs font-black text-[#101828]">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      {formatPrice(item.price * item.quantity, true)}
                     </span>
                   </div>
                 ))}
@@ -410,23 +414,23 @@ export function CheckoutModal({
               <div className="mt-4 space-y-1.5 border-t border-[#e4e7ec] pt-4 text-sm">
                 <div className="flex justify-between text-[#475467]">
                   <span>Subtotal</span>
-                  <span className="font-bold text-[#101828]">${subtotal.toFixed(2)}</span>
+                  <span className="font-bold text-[#101828]">{formatPrice(subtotal, true)}</span>
                 </div>
                 {discount > 0 && (
                   <div className="flex justify-between text-[#027a48]">
                     <span>Discount ({promoCode})</span>
-                    <span className="font-bold">-${discount.toFixed(2)}</span>
+                    <span className="font-bold">-{formatPrice(discount, true)}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-[#475467]">
                   <span>{fulfillment === "pickup" ? "Store pickup" : "Delivery"}</span>
                   <span className="font-bold text-[#101828]">
-                    {shipping === 0 ? "FREE" : `$${shipping.toFixed(2)}`}
+                    {shipping === 0 ? "FREE" : formatPrice(shipping, true)}
                   </span>
                 </div>
                 <div className="flex justify-between border-t border-[#e4e7ec] pt-2 text-base font-black text-[#101828]">
                   <span>Total</span>
-                  <span className="text-[#074cbb]">${total.toFixed(2)}</span>
+                  <span className="text-[#074cbb]">{formatPrice(total, true)}</span>
                 </div>
               </div>
             </aside>

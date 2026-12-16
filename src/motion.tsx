@@ -1,50 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Tactile click ripple drawn on <body> so React nodes stay untouched. */
+/** Kept as a lightweight hook; clean native button transitions handle feedback without noisy overlays. */
 export function useRipple() {
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (e.button !== 0 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const el = (e.target as Element).closest<HTMLElement>(
-        'button:not(.category-card, [class*="border-b"], [data-no-ripple])',
-      );
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const x = e.clientX - r.left;
-      const y = e.clientY - r.top;
-      const size = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
-
-      const clip = document.createElement("span");
-      clip.className = "ripple-clip";
-      Object.assign(clip.style, {
-        left: `${r.left}px`,
-        top: `${r.top}px`,
-        width: `${r.width}px`,
-        height: `${r.height}px`,
-        borderRadius: getComputedStyle(el).borderRadius,
-        color: getComputedStyle(el).color,
-      });
-
-      const dot = document.createElement("span");
-      Object.assign(dot.style, {
-        left: `${x - size / 2}px`,
-        top: `${y - size / 2}px`,
-        width: `${size}px`,
-        height: `${size}px`,
-      });
-      clip.append(dot);
-      document.body.append(clip);
-      dot.animate(
-        [
-          { transform: "scale(0)", opacity: 0.28 },
-          { transform: "scale(1)", opacity: 0 },
-        ],
-        { duration: 540, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
-      ).onfinish = () => clip.remove();
-    };
-    document.addEventListener("pointerdown", onDown);
-    return () => document.removeEventListener("pointerdown", onDown);
-  }, []);
+  // Intentionally minimal so buttons remain crisp without DOM overlay ripples.
 }
 
 /** Smooth scroll progress (0..1) via requestAnimationFrame. */

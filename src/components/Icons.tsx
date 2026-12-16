@@ -62,6 +62,39 @@ export function Icon({ name, size = 22, className = "" }: { name: IconName; size
   );
 }
 
+export function BrandLogo({ size = 36, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* Shop awning with 3 scalloped arches */}
+      <path
+        d="M27 17h46c4 0 7.5 2.3 9.3 5.8l7.5 14.8c2.2 4.3.7 9.6-3.4 12.1-4.8 3-11 1.4-13.7-3.4-.6-1.1-2.2-1.1-2.8 0-3.2 5.4-10.7 5.4-13.9 0-.6-1.1-2.2-1.1-2.8 0-3.2 5.4-10.7 5.4-13.9 0-.6-1.1-2.2-1.1-2.8 0-2.7 4.8-8.9 6.4-13.7 3.4-4.1-2.5-5.6-7.8-3.4-12.1l7.5-14.8C19.5 19.3 23 17 27 17Z"
+        fill="currentColor"
+      />
+      {/* Rounded U-shaped store body */}
+      <path
+        d="M20 48v22c0 8.8 7.2 16 16 16h28c8.8 0 16-7.2 16-16V48"
+        stroke="currentColor"
+        strokeWidth="9.5"
+        strokeLinecap="round"
+      />
+      {/* Friendly smile */}
+      <path
+        d="M37 64c4 6.2 10 9.2 13 9.2s9-3 13-9.2"
+        stroke="currentColor"
+        strokeWidth="8.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function CircleArrowButton({
   onClick,
   ariaLabel,

@@ -31,6 +31,7 @@ export function CartDrawer({
   open,
   items,
   promoCode,
+  formatPrice,
   onApplyPromo,
   onUpdateQty,
   onRemove,
@@ -41,6 +42,7 @@ export function CartDrawer({
   open: boolean;
   items: CartItem[];
   promoCode: string;
+  formatPrice: (usd: number, exact?: boolean) => string;
   onApplyPromo: (code: string) => void;
   onUpdateQty: (id: string, color: string, delta: number) => void;
   onRemove: (id: string, color: string) => void;
@@ -81,7 +83,7 @@ export function CartDrawer({
     }
     if (clean === "ZESTY20" || clean === "SAVE10") {
       onApplyPromo(clean);
-      setPromoMessage(clean === "ZESTY20" ? "20% off applied!" : "$10 off applied (min $30)!");
+      setPromoMessage(clean === "ZESTY20" ? "20% off applied!" : `${formatPrice(10)} off applied (min ${formatPrice(30)})!`);
     } else {
       setPromoMessage("Try ZESTY20 or SAVE10");
     }
@@ -122,7 +124,7 @@ export function CartDrawer({
           <p className="text-xs font-bold text-[#082d70]">
             {remainingForFreeShipping === 0
               ? "You unlocked FREE delivery!"
-              : `Add $${remainingForFreeShipping.toFixed(2)} more for FREE delivery`}
+              : `Add ${formatPrice(remainingForFreeShipping, true)} more for FREE delivery`}
           </p>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#e4e7ec]">
             <div
@@ -201,7 +203,7 @@ export function CartDrawer({
 
                       <div className="text-right">
                         <span className="text-sm font-black text-[#074cbb]">
-                          ${(item.price * item.quantity).toFixed(2)}
+                          {formatPrice(item.price * item.quantity, true)}
                         </span>
                       </div>
                     </div>
@@ -243,23 +245,23 @@ export function CartDrawer({
             <div className="mt-4 space-y-1.5 text-sm">
               <div className="flex justify-between text-[#475467]">
                 <span>Subtotal</span>
-                <span className="font-bold text-[#101828]">${subtotal.toFixed(2)}</span>
+                <span className="font-bold text-[#101828]">{formatPrice(subtotal, true)}</span>
               </div>
               {discount > 0 && (
                 <div className="flex justify-between text-[#027a48]">
                   <span>Discount ({promoCode})</span>
-                  <span className="font-bold">-${discount.toFixed(2)}</span>
+                  <span className="font-bold">-{formatPrice(discount, true)}</span>
                 </div>
               )}
               <div className="flex justify-between text-[#475467]">
                 <span>Delivery</span>
                 <span className="font-bold text-[#101828]">
-                  {shipping === 0 ? "FREE" : `$${shipping.toFixed(2)}`}
+                  {shipping === 0 ? "FREE" : formatPrice(shipping, true)}
                 </span>
               </div>
               <div className="flex justify-between border-t border-[#e4e7ec] pt-2 text-base font-black text-[#101828]">
                 <span>Total</span>
-                <span className="text-[#074cbb]">${total.toFixed(2)}</span>
+                <span className="text-[#074cbb]">{formatPrice(total, true)}</span>
               </div>
             </div>
 
