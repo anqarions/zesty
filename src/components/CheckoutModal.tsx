@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SuccessCheckBadge } from "./AnimatedControls";
 import { getCartTotals, type CartItem } from "./CartDrawer";
 import { Icon } from "./Icons";
 
@@ -121,9 +122,7 @@ export function CheckoutModal({
 
         {step === "confirmed" ? (
           <div className="p-6 text-center sm:p-10">
-            <div className="mx-auto grid size-16 place-items-center rounded-full bg-[#e8f1fe] text-[#074cbb]">
-              <Icon name="check" size={32} />
-            </div>
+            <SuccessCheckBadge size={68} />
             <p className="mt-4 text-xs font-black uppercase tracking-[0.14em] text-[#0067e8]">
               Thank you, {fullName}
             </p>

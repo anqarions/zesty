@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Product } from "../data/catalog";
+import { AddToCartButton } from "./AnimatedControls";
 import { Icon, SmartImage } from "./Icons";
 
 export function ProductModal({
@@ -155,17 +156,15 @@ export function ProductModal({
               </button>
             </div>
 
-            <button
-              type="button"
+            <AddToCartButton
+              variant="dark"
+              label={`Add to cart · $${product.price * quantity}`}
               onClick={() => {
                 onAddToCart(product, selectedColor, quantity);
-                onClose();
+                window.setTimeout(onClose, 950);
               }}
-              className="btn-lift flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#074cbb] px-6 text-sm font-black text-white hover:bg-[#063b90]"
-            >
-              <Icon name="bag" size={18} />
-              Add to cart · ${product.price * quantity}
-            </button>
+              className="h-12 flex-1 rounded-full"
+            />
 
             <button
               type="button"

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AddToCartButton, PillExpandButton } from "./components/AnimatedControls";
 import { CartDrawer, type CartItem } from "./components/CartDrawer";
 import { CheckoutModal } from "./components/CheckoutModal";
 import { AccountModal, LocationModal, StoreLocatorModal } from "./components/HeaderModals";
@@ -64,7 +65,7 @@ function ProductCard({
         <button
           type="button"
           onClick={onQuickView}
-          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-black text-[#082d70] opacity-0 shadow-md transition-opacity duration-200 group-hover:opacity-100 focus-visible:opacity-100"
+          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-black text-[#082d70] opacity-100 shadow-md transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Icon name="eye" size={14} /> Quick view
         </button>
@@ -73,22 +74,22 @@ function ProductCard({
         <p data-sk className="w-fit text-xs font-bold uppercase tracking-wide text-[#667085]">
           {product.category}
         </p>
-        <h3 data-sk className="mt-1 w-3/4 text-lg font-black tracking-[-0.02em]">
+        <h3 data-sk className="mt-1 w-full text-lg font-black tracking-[-0.02em]">
           <button type="button" onClick={onOpenPage} className="text-left hover:text-[#074cbb]">
             {product.name}
           </button>
         </h3>
-        <div data-sk className="mt-3 flex items-center gap-2">
-          <span className="text-xl font-black text-[#074cbb]">${product.price}</span>
-          <span className="text-sm text-[#667085] line-through">${product.oldPrice}</span>
-          <button
-            type="button"
+        <div data-sk className="mt-3 flex items-center justify-between gap-2">
+          <div className="flex items-baseline gap-2">
+            <span className="text-xl font-black text-[#074cbb]">${product.price}</span>
+            <span className="text-sm text-[#667085] line-through">${product.oldPrice}</span>
+          </div>
+          <AddToCartButton
+            variant="dark"
+            label="Add to cart"
             onClick={onAdd}
-            className="icon-button ml-auto grid size-11 place-items-center rounded-full bg-[#074cbb] text-white hover:bg-[#063b90]"
-            aria-label={`Add ${product.name} to cart`}
-          >
-            <Icon name="bag" size={20} />
-          </button>
+            className="min-w-[132px] rounded-xl"
+          />
         </div>
       </div>
     </article>
@@ -147,6 +148,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const mobileSearchBoxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
@@ -220,15 +222,11 @@ export default function App() {
   }, [filteredProducts, activeProductId]);
 
   useEffect(() => {
-    if (searchOpen) {
-      const timer = setTimeout(() => inputRef.current?.focus(), 140);
-      return () => clearTimeout(timer);
-    }
-  }, [searchOpen]);
-
-  useEffect(() => {
     const handlePointerDown = (event: MouseEvent) => {
-      if (searchBoxRef.current && searchBoxRef.current.contains(event.target as Node) === false) {
+      const target = event.target as Node;
+      const inDesktop = searchBoxRef.current?.contains(target);
+      const inMobile = mobileSearchBoxRef.current?.contains(target);
+      if (!inDesktop && !inMobile) {
         setSearchOpen(false);
       }
     };
@@ -379,7 +377,7 @@ export default function App() {
 
       <header className="pointer-events-none sticky top-0 z-40">
         <div className="pointer-events-auto relative z-10 bg-[#074cbb] text-white">
-          <div className="flex h-[72px] w-full items-center gap-3 px-3 sm:px-5 lg:gap-4 lg:px-6">
+          <div className="flex h-[64px] w-full items-center gap-3 px-3 sm:px-5 md:h-[72px] lg:gap-4 lg:px-6">
             <button
               type="button"
               className="icon-button grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10 lg:hidden"
@@ -403,7 +401,7 @@ export default function App() {
               <span className="grid size-9 place-items-center rounded-full bg-[#ffd800] text-base font-black text-[#074cbb]">
                 Z
               </span>
-              <span className="hidden text-[21px] font-black tracking-[-0.04em] sm:block">zesty</span>
+              <span className="text-[21px] font-black tracking-[-0.04em]">zesty</span>
             </a>
 
             <button
@@ -419,39 +417,28 @@ export default function App() {
               <Icon name="chevron" size={17} />
             </button>
 
-            <div className="relative ml-auto h-11 flex-1" ref={searchBoxRef}>
-              <div
-                className={`search-morph absolute right-0 top-0 z-50 overflow-hidden rounded-2xl ${
-                  searchOpen
-                    ? "w-[min(440px,calc(100vw-1.5rem))] bg-white text-[#101828] shadow-[0_18px_40px_rgba(6,43,104,0.28)]"
-                    : query
-                      ? "w-[min(260px,calc(100vw-8.5rem))] bg-white text-[#101828] shadow-[0_6px_16px_rgba(0,0,0,0.22)]"
-                      : "w-11 bg-[#082d70] text-white shadow-[0_6px_16px_rgba(0,0,0,0.22)] hover:bg-[#062255]"
-                }`}
-              >
+            {/* Desktop always-open searchbar (never folds into a single icon) */}
+            <div className="relative mx-auto hidden h-11 flex-1 max-w-xl md:block" ref={searchBoxRef}>
+              <div className="absolute inset-x-0 top-0 z-50 overflow-hidden rounded-2xl bg-white text-[#101828] shadow-[0_8px_24px_rgba(6,43,104,0.22)]">
                 <div className="flex h-11 items-center">
                   <button
                     type="button"
                     onClick={() => {
-                      if (!searchOpen) {
+                      if (hasTyped) applySearchFilter(query);
+                      else {
                         setSearchOpen(true);
-                      } else if (hasTyped) {
-                        applySearchFilter(query);
-                      } else {
                         inputRef.current?.focus();
                       }
                     }}
                     aria-label="Search"
-                    className="grid size-11 shrink-0 place-items-center"
+                    className="grid size-11 shrink-0 place-items-center text-[#074cbb]"
                   >
                     <Icon name="search" size={20} />
                   </button>
 
                   <input
                     ref={inputRef}
-                    className={`h-full min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[#101828] placeholder:text-[#98a2b3] outline-none transition-opacity duration-200 ${
-                      searchOpen || query ? "opacity-100" : "pointer-events-none opacity-0"
-                    }`}
+                    className="h-full min-w-0 flex-1 bg-transparent text-base font-medium text-[#101828] placeholder:text-[#98a2b3] outline-none md:text-[15px]"
                     onFocus={() => setSearchOpen(true)}
                     onChange={(event) => {
                       setQuery(event.target.value);
@@ -459,21 +446,19 @@ export default function App() {
                     }}
                     onKeyDown={handleInputKeyDown}
                     placeholder="Search furniture, lamps, kitchen..."
-                    tabIndex={searchOpen || query ? 0 : -1}
                     value={query}
                   />
 
-                  <button
-                    type="button"
-                    onClick={clearSearch}
-                    aria-label="Clear and close search"
-                    tabIndex={searchOpen || query ? 0 : -1}
-                    className={`mr-1.5 grid size-8 shrink-0 place-items-center rounded-full text-[#101828] transition-all duration-200 hover:bg-[#f2f4f7] ${
-                      searchOpen || query ? "scale-100 opacity-100" : "pointer-events-none scale-75 opacity-0"
-                    }`}
-                  >
-                    <Icon name="close" size={18} />
-                  </button>
+                  {query && (
+                    <button
+                      type="button"
+                      onClick={clearSearch}
+                      aria-label="Clear search"
+                      className="mr-1.5 grid size-8 shrink-0 place-items-center rounded-full text-[#101828] transition-colors hover:bg-[#f2f4f7]"
+                    >
+                      <Icon name="close" size={18} />
+                    </button>
+                  )}
                 </div>
 
                 <div
@@ -549,29 +534,127 @@ export default function App() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setAccountOpen(true)}
-              className="nav-action hidden items-center gap-2 px-2 text-sm font-semibold md:flex"
-            >
-              <Icon name="user" />
-              <span className="hidden xl:inline">{userName ? `Hi, ${userName}` : "Hi, sign in"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCartOpen(true)}
-              className="nav-action relative flex items-center gap-2 px-1 text-sm font-semibold"
-              aria-label={`Cart with ${cartCount} items`}
-            >
-              <Icon name="bag" size={25} />
-              <span className="hidden xl:inline">Cart</span>
-              <span
-                key={cartCount}
-                className="badge-pop absolute -right-2 -top-3 grid min-w-5 place-items-center rounded-full bg-[#ffd800] px-1 text-[11px] font-black text-[#082d70]"
+            <div className="ml-auto flex items-center gap-2 md:ml-0">
+              <button
+                type="button"
+                onClick={() => setAccountOpen(true)}
+                className="nav-action flex items-center gap-2 px-2 text-sm font-semibold"
+                aria-label="Account"
               >
-                {cartCount}
-              </span>
-            </button>
+                <Icon name="user" />
+                <span className="hidden xl:inline">{userName ? `Hi, ${userName}` : "Hi, sign in"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                className="nav-action relative flex items-center gap-2 px-2 text-sm font-semibold"
+                aria-label={`Cart with ${cartCount} items`}
+              >
+                <Icon name="bag" size={25} />
+                <span className="hidden xl:inline">Cart</span>
+                <span
+                  key={cartCount}
+                  className="badge-pop absolute -right-1 -top-2 grid min-w-5 place-items-center rounded-full bg-[#ffd800] px-1 text-[11px] font-black text-[#082d70]"
+                >
+                  {cartCount}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile always-open full-width searchbar (never folds into a single icon) */}
+          <div className="relative px-3 pb-3 md:hidden" ref={mobileSearchBoxRef}>
+            <div className="relative z-50 overflow-hidden rounded-2xl bg-white text-[#101828] shadow-[0_8px_24px_rgba(6,43,104,0.22)]">
+              <div className="flex h-11 items-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hasTyped) applySearchFilter(query);
+                    else setSearchOpen(true);
+                  }}
+                  aria-label="Search"
+                  className="grid size-11 shrink-0 place-items-center text-[#074cbb]"
+                >
+                  <Icon name="search" size={20} />
+                </button>
+                <input
+                  className="h-full min-w-0 flex-1 bg-transparent text-base font-medium text-[#101828] placeholder:text-[#98a2b3] outline-none"
+                  onFocus={() => setSearchOpen(true)}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    if (!searchOpen) setSearchOpen(true);
+                  }}
+                  onKeyDown={handleInputKeyDown}
+                  placeholder="Search furniture, lamps, kitchen..."
+                  value={query}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    aria-label="Clear search"
+                    className="mr-1.5 grid size-8 shrink-0 place-items-center rounded-full text-[#101828] hover:bg-[#f2f4f7]"
+                  >
+                    <Icon name="close" size={18} />
+                  </button>
+                )}
+              </div>
+
+              {searchOpen && (
+                <div className="border-t border-[#eaecf0] py-2">
+                  {!hasTyped ? (
+                    <div className="px-4 py-2">
+                      <p className="text-[11px] font-black uppercase tracking-wider text-[#667085]">Popular searches</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {popularTerms.map((term) => (
+                          <button
+                            key={term}
+                            type="button"
+                            onClick={() => applySearchFilter(term)}
+                            className="rounded-full bg-[#f2f4f7] px-3 py-1.5 text-xs font-bold text-[#082d70]"
+                          >
+                            {term}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : suggestions.length > 0 ? (
+                    <>
+                      {suggestions.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => openProductPage(item)}
+                          className="flex w-full items-center gap-3 px-4 py-2.5 text-left active:bg-[#f2f4f7]"
+                        >
+                          <img src={item.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm">{renderHighlightedMatch(item.name, query)}</p>
+                            <p className="text-xs text-[#98a2b3]">{item.category} · ${item.price}</p>
+                          </div>
+                          <span className="text-xs font-black text-[#074cbb]">View</span>
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => applySearchFilter(query)}
+                        className="mt-1 flex w-full items-center justify-between border-t border-[#eaecf0] px-4 py-2.5 text-xs font-black text-[#074cbb]"
+                      >
+                        <span>See all results for “{query}”</span>
+                        <Icon name="arrow" size={14} />
+                      </button>
+                    </>
+                  ) : (
+                    <div className="px-4 py-3">
+                      <p className="text-sm font-semibold text-[#667085]">No matching products for “{query}”</p>
+                      <button type="button" onClick={clearSearch} className="mt-1 text-xs font-bold text-[#074cbb]">
+                        Reset search
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -683,16 +766,13 @@ export default function App() {
                   <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-[#0067e8]">Start exploring</p>
                   <h2 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">Shop by category</h2>
                 </div>
-                <button
-                  type="button"
+                <PillExpandButton
+                  label="View all"
                   onClick={() => {
                     setQuery("");
                     scrollToShop();
                   }}
-                  className="btn-arrow hidden items-center gap-2 border-b-2 border-[#101828] pb-1 text-sm font-bold sm:flex"
-                >
-                  View all <Icon name="arrow" size={18} />
-                </button>
+                />
               </div>
               <div className="reveal-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {categories.map((category) => (

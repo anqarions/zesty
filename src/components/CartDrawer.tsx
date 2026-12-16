@@ -227,7 +227,7 @@ export function CartDrawer({
                 value={promoInput}
                 onChange={(e) => setPromoInput(e.target.value)}
                 placeholder="Promo code (e.g. ZESTY20)"
-                className="h-10 flex-1 rounded-xl border border-[#d0d5dd] bg-white px-3 text-xs font-semibold text-[#101828] outline-none focus:border-[#074cbb]"
+                className="h-11 flex-1 rounded-xl border border-[#d0d5dd] bg-white px-3 text-base font-semibold text-[#101828] outline-none focus:border-[#074cbb] md:h-10 md:text-xs"
               />
               <button
                 type="submit"
