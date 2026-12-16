@@ -24,7 +24,7 @@ export function LocationModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061838]/55 p-4 backdrop-blur-xs"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#061838]/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Delivery location"
@@ -32,7 +32,7 @@ export function LocationModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-[22px] bg-white p-6 shadow-2xl">
+      <div className="animate-modal-in mobile-sheet-in w-full max-w-md rounded-t-[24px] bg-white p-6 shadow-2xl sm:rounded-[22px]">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-black text-[#101828]">Choose delivery location</h2>
           <button type="button" onClick={onClose} aria-label="Close location modal" className="grid size-8 place-items-center rounded-full hover:bg-[#f2f4f7]">
@@ -103,7 +103,7 @@ export function AccountModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061838]/55 p-4 backdrop-blur-xs"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#061838]/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Account sign in"
@@ -111,7 +111,7 @@ export function AccountModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-[22px] bg-white p-6 shadow-2xl">
+      <div className="animate-modal-in mobile-sheet-in w-full max-w-md rounded-t-[24px] bg-white p-6 shadow-2xl sm:rounded-[22px]">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-black text-[#101828]">
             {userName ? `Welcome back, ${userName}` : "Sign in to Zesty"}
@@ -191,7 +191,7 @@ export function StoreLocatorModal({ open, onClose }: { open: boolean; onClose: (
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061838]/55 p-4 backdrop-blur-xs"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#061838]/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Find a store"
@@ -199,7 +199,7 @@ export function StoreLocatorModal({ open, onClose }: { open: boolean; onClose: (
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-[22px] bg-white p-6 shadow-2xl">
+      <div className="animate-modal-in mobile-sheet-in w-full max-w-lg rounded-t-[24px] bg-white p-6 shadow-2xl sm:rounded-[22px]">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-black text-[#101828]">Zesty Pickup Stores</h2>
           <button type="button" onClick={onClose} aria-label="Close store locator" className="grid size-8 place-items-center rounded-full hover:bg-[#f2f4f7]">

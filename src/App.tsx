@@ -4,15 +4,25 @@ import { CartDrawer, type CartItem } from "./components/CartDrawer";
 import { CheckoutModal } from "./components/CheckoutModal";
 import { AccountModal, LocationModal, StoreLocatorModal } from "./components/HeaderModals";
 import { CircleArrowButton, Icon, renderHighlightedMatch, SmartImage } from "./components/Icons";
+import { InteractiveRoomExplorer, ZestyStoriesSection } from "./components/InteractiveDiscovery";
 import { ProductModal } from "./components/ProductModal";
 import { ProductPage } from "./components/ProductPage";
+import { WishlistDrawer } from "./components/WishlistDrawer";
 import { categories, getProductById, products, type Category, type Product } from "./data/catalog";
-import { NavRow, useHideOnScroll, useRipple, useSkeleton } from "./motion";
+import { NavRow, useHideOnScroll, usePointerSpotlight, useRipple, useScrollProgress, useSkeleton } from "./motion";
 
 function getProductIdFromPath(): string | null {
   const match = window.location.pathname.match(/^\/product\/([^/]+)\/?$/);
   return match ? decodeURIComponent(match[1]) : null;
 }
+
+const searchPlaceholders = [
+  'Search "Luna lounge chair"...',
+  'Search "Electronics & Technology"...',
+  'Search "Organic harvest box"...',
+  'Search "Travel carry-on"...',
+  "Search across all 12 departments...",
+];
 
 function ProductCard({
   product,
@@ -31,10 +41,18 @@ function ProductCard({
 }) {
   const [loaded, setLoaded] = useState(false);
   const [ref, loading] = useSkeleton<HTMLElement>(loaded);
+  const { onPointerMove } = usePointerSpotlight();
 
   return (
-    <article className="reveal reveal-scale product-card group" ref={ref} data-loading={loading} data-in="">
-      <div data-sk className="relative aspect-[4/4.5] overflow-hidden rounded-[18px] bg-white">
+    <article
+      className="reveal reveal-scale product-card tilt-card group rounded-[22px] bg-white p-3 shadow-[0_2px_10px_rgba(8,45,112,0.04)]"
+      ref={ref}
+      data-loading={loading}
+      data-in=""
+      onPointerMove={onPointerMove}
+    >
+      <span className="tilt-sheen" aria-hidden="true" />
+      <div data-sk className="relative aspect-[4/4.3] overflow-hidden rounded-[16px] bg-[#f3f6fa]">
         <button
           type="button"
           onClick={onOpenPage}
@@ -45,16 +63,16 @@ function ProductCard({
             src={product.image}
             alt={product.name}
             onReady={() => setLoaded(true)}
-            className="h-full w-full object-cover group-hover:scale-[1.03]"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
           />
         </button>
-        <span className="pointer-events-none absolute left-3 top-3 bg-[#ffd800] px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wide text-[#082d70]">
+        <span className="pointer-events-none absolute left-3 top-3 rounded-sm bg-[#ffd800] px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-[#082d70] shadow-xs">
           {product.tag}
         </span>
         <button
           type="button"
           onClick={onFavorite}
-          className={`icon-button heart-button absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-white shadow-sm ${
+          className={`icon-button heart-button absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-white/95 shadow-sm backdrop-blur-xs ${
             favorite ? "text-[#0067e8]" : "text-[#101828]"
           }`}
           aria-label={`Favorite ${product.name}`}
@@ -65,22 +83,28 @@ function ProductCard({
         <button
           type="button"
           onClick={onQuickView}
-          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-black text-[#082d70] opacity-100 shadow-md transition-opacity duration-200 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-1.5 text-xs font-black text-[#082d70] opacity-100 shadow-md backdrop-blur-xs transition-all duration-250 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Icon name="eye" size={14} /> Quick view
         </button>
       </div>
-      <div className="pt-4">
-        <p data-sk className="w-fit text-xs font-bold uppercase tracking-wide text-[#667085]">
-          {product.category}
-        </p>
-        <h3 data-sk className="mt-1 w-full text-lg font-black tracking-[-0.02em]">
+      <div className="px-1 pt-3.5 pb-1">
+        <div className="flex items-center justify-between gap-2">
+          <p data-sk className="truncate text-[11px] font-bold uppercase tracking-wide text-[#667085]">
+            {product.category}
+          </p>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs font-extrabold text-[#082d70]">
+            <Icon name="star" size={12} className="fill-[#ffd800] text-[#ffd800]" />
+            {product.rating}
+          </span>
+        </div>
+        <h3 data-sk className="mt-1 w-full truncate text-lg font-black tracking-[-0.02em]">
           <button type="button" onClick={onOpenPage} className="text-left hover:text-[#074cbb]">
             {product.name}
           </button>
         </h3>
         <div data-sk className="mt-3 flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-baseline gap-1.5">
             <span className="text-xl font-black text-[#074cbb]">${product.price}</span>
             <span className="text-sm text-[#667085] line-through">${product.oldPrice}</span>
           </div>
@@ -96,26 +120,38 @@ function ProductCard({
   );
 }
 
-function CategoryCard({ category, onClick }: { category: Category; onClick: () => void }) {
+function CategoryCard({ category, active, onClick }: { category: Category; active?: boolean; onClick: () => void }) {
   const [loaded, setLoaded] = useState(false);
   const [ref, loading] = useSkeleton<HTMLButtonElement>(loaded);
+  const { onPointerMove } = usePointerSpotlight();
 
   return (
     <button
       ref={ref}
       data-loading={loading}
       onClick={onClick}
-      className="reveal reveal-up category-card group flex flex-col rounded-[18px] border border-[#e4e7ec] bg-white p-3 text-left hover:border-[#074cbb]"
+      onPointerMove={onPointerMove}
+      className={`reveal reveal-up category-card tilt-card group flex flex-col rounded-[18px] border p-3 text-left ${
+        active
+          ? "border-[#074cbb] bg-[#e8f1fe]/45 shadow-md"
+          : "border-[#e4e7ec] bg-white hover:border-[#074cbb]"
+      }`}
     >
+      <span className="tilt-sheen" aria-hidden="true" />
       <div data-sk className="relative aspect-[16/10] w-full overflow-hidden rounded-[12px] bg-[#eef2f6]">
-        <SmartImage src={category.image} alt="" onReady={() => setLoaded(true)} className="h-full w-full object-cover group-hover:scale-105" />
+        <SmartImage
+          src={category.image}
+          alt=""
+          onReady={() => setLoaded(true)}
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
         <span className="absolute left-2.5 top-2.5 rounded-full bg-[#ffd800] px-2.5 py-0.5 text-[11px] font-black text-[#082d70]">
           {category.number}
         </span>
       </div>
       <span data-sk className="mt-3 flex items-center justify-between gap-2 text-sm font-black text-[#082d70] sm:text-base">
         <span>{category.label}</span>
-        <Icon name="arrow" size={17} className="shrink-0" />
+        <Icon name="arrow" size={17} className="shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
       </span>
       <p data-sk className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#667085]">
         {category.description}
@@ -145,6 +181,7 @@ export default function App() {
   const [promoCode, setPromoCode] = useState("");
   const [locationLabel, setLocationLabel] = useState("Brooklyn, 11201");
   const [userName, setUserName] = useState<string | null>(() => localStorage.getItem("zesty-user-v1"));
+  const [placeholderIdx, setPlaceholderIdx] = useState(0);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -152,11 +189,12 @@ export default function App() {
   const [activeProductId, setActiveProductId] = useState<string | null>(() => getProductIdFromPath());
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [wishlistOpen, setWishlistOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [locationOpen, setLocationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; action?: "cart" | "wishlist" } | null>(null);
 
   const searchBoxRef = useRef<HTMLDivElement>(null);
   const mobileSearchBoxRef = useRef<HTMLDivElement>(null);
@@ -164,6 +202,14 @@ export default function App() {
 
   const cartCount = useMemo(() => cart.reduce((sum, item) => sum + item.quantity, 0), [cart]);
   const activeProduct = useMemo(() => (activeProductId ? getProductById(activeProductId) ?? null : null), [activeProductId]);
+  const scrollProgress = useScrollProgress();
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setPlaceholderIdx((i) => (i + 1) % searchPlaceholders.length);
+    }, 3400);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     try {
@@ -216,6 +262,14 @@ export default function App() {
   }, [query]);
 
   useEffect(() => {
+    const revealVisible = () => {
+      document.querySelectorAll(".reveal").forEach((el) => {
+        if (el.getBoundingClientRect().top < window.innerHeight * 1.05) {
+          el.setAttribute("data-in", "");
+        }
+      });
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -225,10 +279,11 @@ export default function App() {
           }
         });
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+      { rootMargin: "0px 0px -2% 0px", threshold: 0.01 },
     );
 
-    document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
+    revealVisible();
+    document.querySelectorAll(".reveal:not([data-in])").forEach((element) => observer.observe(element));
     return () => observer.disconnect();
   }, [filteredProducts, activeProductId]);
 
@@ -271,9 +326,15 @@ export default function App() {
   };
 
   const toggleFavorite = (name: string) => {
-    setFavorites((current) =>
-      current.includes(name) ? current.filter((item) => item !== name) : [...current, name],
-    );
+    setFavorites((current) => {
+      const exists = current.includes(name);
+      const next = exists ? current.filter((item) => item !== name) : [...current, name];
+      setToast({
+        text: exists ? `Removed ${name} from moodboard` : `Saved ${name} to moodboard`,
+        action: "wishlist",
+      });
+      return next;
+    });
   };
 
   const addToCart = (product: Product, color = product.colors[0] ?? "Default", quantity = 1) => {
@@ -299,7 +360,7 @@ export default function App() {
         },
       ];
     });
-    setToast(`Added ${quantity}× ${product.name} to cart`);
+    setToast({ text: `Added ${quantity}× ${product.name} to cart`, action: "cart" });
   };
 
   const updateCartQty = (id: string, color: string, delta: number) => {
@@ -339,6 +400,12 @@ export default function App() {
     setSearchOpen(false);
   };
 
+  const handleSurpriseMe = () => {
+    const pool = products.filter((p) => p.id !== quickViewProduct?.id);
+    const pick = pool[Math.floor(Math.random() * pool.length)] ?? products[0];
+    setQuickViewProduct(pick);
+  };
+
   const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
       setSearchOpen(false);
@@ -366,7 +433,7 @@ export default function App() {
 
   const handleNavSelect = (item: string) => {
     setMenuOpen(false);
-    if (item === "Shop all" || item === "Rooms" || item === "Ideas & inspiration") {
+    if (item === "Shop all") {
       setQuery("");
       navigateHome("shop");
       return;
@@ -387,15 +454,31 @@ export default function App() {
     "Travel & Lifestyle",
   ];
 
+  const marqueeItems = [
+    "Free delivery on orders over $75",
+    "12 curated departments",
+    "Interactive room lookbook & color palettes",
+    "Easy returns for 30 days",
+    "Use code ZESTY20 for 20% off",
+  ];
+
   return (
     <div className="min-h-screen bg-white text-[#101828]">
-      <div className="bg-[#ffd800] px-4 py-2 text-center text-[13px] font-bold tracking-tight text-[#082d70]">
-        Free delivery on orders over $75 · Easy returns for 30 days
+      {/* Kinetic announcement ticker */}
+      <div className="marquee-wrap overflow-hidden bg-[#ffd800] py-2 text-[12px] font-extrabold tracking-tight text-[#082d70] sm:text-[13px]">
+        <div className="marquee-track">
+          {[...marqueeItems, ...marqueeItems].map((msg, idx) => (
+            <span key={`${msg}-${idx}`} className="mx-6 inline-flex items-center gap-3 whitespace-nowrap">
+              <span>{msg}</span>
+              <span aria-hidden="true" className="size-1.5 rounded-full bg-[#074cbb]" />
+            </span>
+          ))}
+        </div>
       </div>
 
       <header className="pointer-events-none sticky top-0 z-40">
         <div className="pointer-events-auto relative z-10 bg-[#074cbb] text-white">
-          <div className="flex h-[64px] w-full items-center gap-3 px-3 sm:px-5 md:h-[72px] lg:gap-4 lg:px-6">
+          <div className="flex h-[64px] w-full items-center gap-2.5 px-3 sm:px-5 md:h-[72px] lg:gap-4 lg:px-6">
             <button
               type="button"
               className="icon-button grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10 lg:hidden"
@@ -463,7 +546,7 @@ export default function App() {
                       if (!searchOpen) setSearchOpen(true);
                     }}
                     onKeyDown={handleInputKeyDown}
-                    placeholder="Search furniture, lamps, kitchen..."
+                    placeholder={searchPlaceholders[placeholderIdx]}
                     value={query}
                   />
 
@@ -488,7 +571,7 @@ export default function App() {
                     <div className="border-t border-[#eaecf0] py-2">
                       {!hasTyped ? (
                         <div className="px-4 py-2">
-                          <p className="text-[11px] font-black uppercase tracking-wider text-[#667085]">Popular searches</p>
+                          <p className="text-[11px] font-black uppercase tracking-wider text-[#667085]">Popular departments</p>
                           <div className="mt-2 flex flex-wrap gap-1.5">
                             {popularTerms.map((term) => (
                               <button
@@ -552,7 +635,25 @@ export default function App() {
               </div>
             </div>
 
-            <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2 md:ml-0">
+              <button
+                type="button"
+                onClick={() => setWishlistOpen(true)}
+                className="nav-action relative flex items-center gap-1.5 px-2 text-sm font-semibold"
+                aria-label={`Saved moodboard with ${favorites.length} items`}
+              >
+                <Icon name="heart" size={22} />
+                <span className="hidden xl:inline">Saved</span>
+                {favorites.length > 0 && (
+                  <span
+                    key={favorites.length}
+                    className="badge-pop absolute -right-1 -top-2 grid min-w-5 place-items-center rounded-full bg-white px-1 text-[11px] font-black text-[#074cbb]"
+                  >
+                    {favorites.length}
+                  </span>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => setAccountOpen(true)}
@@ -562,13 +663,14 @@ export default function App() {
                 <Icon name="user" />
                 <span className="hidden xl:inline">{userName ? `Hi, ${userName}` : "Hi, sign in"}</span>
               </button>
+
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
                 className="nav-action relative flex items-center gap-2 px-2 text-sm font-semibold"
                 aria-label={`Cart with ${cartCount} items`}
               >
-                <Icon name="bag" size={25} />
+                <Icon name="bag" size={24} />
                 <span className="hidden xl:inline">Cart</span>
                 <span
                   key={cartCount}
@@ -603,7 +705,7 @@ export default function App() {
                     if (!searchOpen) setSearchOpen(true);
                   }}
                   onKeyDown={handleInputKeyDown}
-                  placeholder="Search furniture, lamps, kitchen..."
+                  placeholder={searchPlaceholders[placeholderIdx]}
                   value={query}
                 />
                 {query && (
@@ -622,7 +724,7 @@ export default function App() {
                 <div className="border-t border-[#eaecf0] py-2">
                   {!hasTyped ? (
                     <div className="px-4 py-2">
-                      <p className="text-[11px] font-black uppercase tracking-wider text-[#667085]">Popular searches</p>
+                      <p className="text-[11px] font-black uppercase tracking-wider text-[#667085]">Popular departments</p>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {popularTerms.map((term) => (
                           <button
@@ -674,11 +776,20 @@ export default function App() {
               )}
             </div>
           </div>
+
+          {/* Scroll progress indicator */}
+          <div className="h-[3px] w-full bg-[#063b90]">
+            <div
+              className="h-full origin-left bg-[#ffd800] transition-transform duration-75 ease-out"
+              style={{ transform: `scaleX(${scrollProgress})` }}
+            />
+          </div>
         </div>
 
         <NavRow
           open={menuOpen}
           hidden={scrolledDown}
+          activeFilter={query}
           icon={<Icon name="menu" size={19} />}
           onSelect={handleNavSelect}
         />
@@ -702,52 +813,69 @@ export default function App() {
         ) : (
           <>
             <section className="reveal reveal-up mx-auto grid max-w-[1440px] gap-4 px-4 py-4 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-6">
-              <div className="relative min-h-[480px] overflow-hidden rounded-[20px] lg:col-span-9 lg:min-h-[550px]">
+              <div className="relative min-h-[440px] overflow-hidden rounded-[22px] lg:col-span-9 lg:min-h-[550px]">
                 <SmartImage
                   src="/assets/home-hero.png"
                   alt="Bright living room with a blue sofa and yellow accent chair"
-                  className="absolute inset-0 h-full w-full object-cover"
+                  className="hero-ambient absolute inset-0 h-full w-full object-cover"
                   eager
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#071b3b]/75 via-[#071b3b]/20 to-transparent" />
-                <div className="relative flex h-full max-w-[570px] flex-col items-start justify-end p-7 text-white sm:p-10 lg:p-14">
-                  <span className="mb-auto rounded-sm bg-[#ffd800] px-3 py-1.5 text-xs font-black uppercase tracking-[0.12em] text-[#082d70]">
-                    Fresh spaces · better prices
+                <div className="absolute inset-0 bg-gradient-to-r from-[#071b3b]/80 via-[#071b3b]/30 to-transparent" />
+                <div className="relative flex h-full max-w-[590px] flex-col items-start justify-end p-6 text-white sm:p-10 lg:p-14">
+                  <span className="float-gentle mb-auto rounded-full bg-[#ffd800] px-3.5 py-1.5 text-xs font-black uppercase tracking-[0.12em] text-[#082d70] shadow-md">
+                    Fresh spaces · 12 departments
                   </span>
-                  <p className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-[#ffe55c]">The home refresh event</p>
-                  <h1 className="text-[44px] font-black leading-[0.95] tracking-[-0.05em] sm:text-[62px]">
+                  <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-[#ffe55c] sm:text-sm">
+                    The Zesty discovery event
+                  </p>
+                  <h1 className="text-[40px] font-black leading-[0.95] tracking-[-0.05em] sm:text-[62px]">
                     Big style for real life.
                   </h1>
-                  <p className="mt-5 max-w-md text-base leading-7 text-white/90 sm:text-lg">
-                    Thoughtful furniture and everyday essentials made to work hard, look good, and cost less.
+                  <p className="mt-4 max-w-md text-sm leading-6 text-white/90 sm:mt-5 sm:text-lg sm:leading-7">
+                    Explore interactive room ideas, daily lookbook stories, and everyday essentials across 12 departments.
                   </p>
-                  <button
-                    type="button"
-                    onClick={scrollToShop}
-                    className="btn-lift btn-arrow mt-7 flex h-12 items-center gap-3 rounded-full bg-[#ffd800] px-6 font-black text-[#082d70]"
-                  >
-                    Shop the event <Icon name="arrow" size={20} />
-                  </button>
+                  <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
+                    <button
+                      type="button"
+                      onClick={scrollToShop}
+                      className="btn-lift btn-arrow flex h-12 items-center gap-3 rounded-full bg-[#ffd800] px-6 font-black text-[#082d70]"
+                    >
+                      Shop the event <Icon name="arrow" size={20} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSurpriseMe}
+                      className="flex h-12 items-center gap-2 rounded-full border border-white/40 bg-white/15 px-5 text-sm font-black text-white backdrop-blur-xs hover:bg-white/25"
+                    >
+                      Surprise find
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:col-span-3 lg:grid-cols-1">
-                <article className="promo-card flex min-h-[265px] flex-col justify-between rounded-[20px] bg-[#ffd800] p-7 text-[#082d70]">
-                  <p className="text-xs font-black uppercase tracking-[0.13em]">Zesty members</p>
+                <article className="promo-card tilt-card flex min-h-[240px] flex-col justify-between rounded-[22px] bg-[#ffd800] p-7 text-[#082d70] lg:min-h-[265px]">
+                  <span className="tilt-sheen" aria-hidden="true" />
+                  <p className="text-xs font-black uppercase tracking-[0.13em]">Curate & save</p>
                   <div>
-                    <h2 className="max-w-[240px] text-3xl font-black leading-[1.02] tracking-[-0.04em]">Save 20% on storage</h2>
+                    <h2 className="max-w-[240px] text-2xl font-black leading-[1.04] tracking-[-0.04em] sm:text-3xl">
+                      Save 20% on home & travel
+                    </h2>
                     <CircleArrowButton
-                      onClick={() => applySearchFilter("Storage")}
-                      ariaLabel="Shop storage"
+                      onClick={() => applySearchFilter("Travel & Lifestyle")}
+                      ariaLabel="Shop travel and lifestyle"
                       className="mt-5 size-12 text-[#082d70] [--circle-fill-ink:#ffd800]"
                     />
                   </div>
                 </article>
-                <article className="promo-card flex min-h-[265px] flex-col justify-between rounded-[20px] bg-[#073c92] p-7 text-white">
+                <article className="promo-card tilt-card flex min-h-[240px] flex-col justify-between rounded-[22px] bg-[#073c92] p-7 text-white lg:min-h-[265px]">
+                  <span className="tilt-sheen" aria-hidden="true" />
                   <p className="text-xs font-black uppercase tracking-[0.13em] text-[#ffe55c]">Pickup today</p>
                   <div>
-                    <h2 className="max-w-[240px] text-3xl font-black leading-[1.02] tracking-[-0.04em]">Ready when you are.</h2>
-                    <p className="mt-3 text-sm leading-6 text-blue-100">Order online, collect at your local store.</p>
+                    <h2 className="max-w-[240px] text-2xl font-black leading-[1.04] tracking-[-0.04em] sm:text-3xl">
+                      Ready when you are.
+                    </h2>
+                    <p className="mt-2.5 text-sm leading-6 text-blue-100">Order online, collect at your local store.</p>
                     <button
                       type="button"
                       onClick={() => setStoreOpen(true)}
@@ -760,11 +888,14 @@ export default function App() {
               </div>
             </section>
 
+            {/* Tap-through Lookbook Stories */}
+            <ZestyStoriesSection onOpenProduct={(p) => setQuickViewProduct(p)} />
+
             <section className="reveal reveal-up border-y border-[#d0d5dd] bg-[#f8fafc]">
               <div className="mx-auto grid max-w-[1440px] divide-y divide-[#d0d5dd] px-4 sm:grid-cols-3 sm:divide-x sm:divide-y-0 sm:px-6 lg:px-8">
                 {[
                   ["Fast your way", "Delivery, pickup, or ship to home"],
-                  ["Prices you’ll love", "Great value across every room"],
+                  ["Interactive discovery", "Explore room pins, stories & palettes"],
                   ["Help when needed", "Real support from real people"],
                 ].map(([title, text], index) => (
                   <div className="flex gap-4 py-5 sm:px-6 first:pl-0" key={title}>
@@ -778,8 +909,8 @@ export default function App() {
               </div>
             </section>
 
-            <section className="mx-auto max-w-[1440px] px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-              <div className="reveal reveal-up mb-8 flex items-end justify-between gap-4">
+            <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
+              <div className="reveal reveal-up mb-8 flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-[#0067e8]">12 Departments</p>
                   <h2 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">Shop by category</h2>
@@ -797,30 +928,78 @@ export default function App() {
                   <CategoryCard
                     key={category.label}
                     category={category}
+                    active={query.toLowerCase() === category.label.toLowerCase()}
                     onClick={() => applySearchFilter(category.label)}
                   />
                 ))}
               </div>
             </section>
 
+            {/* Interactive Room Studio with Hotspots & Palette Swatches */}
+            <InteractiveRoomExplorer
+              onQuickView={(p) => setQuickViewProduct(p)}
+              onOpenPage={openProductPage}
+            />
+
             <section id="shop" className="bg-[#f3f6fa] py-14 lg:py-20">
               <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-                <div className="reveal reveal-up mb-8 flex flex-wrap items-end justify-between gap-4">
+                <div className="reveal reveal-up mb-6 flex flex-wrap items-end justify-between gap-4">
                   <div>
-                    <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-[#0067e8]">Top picks this week</p>
+                    <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-[#0067e8]">Curated finds</p>
                     <h2 className="text-3xl font-black tracking-[-0.04em] sm:text-4xl">
                       {query ? `Results for “${query}”` : "Great finds, right now"}
                     </h2>
                   </div>
-                  {query && (
-                    <button type="button" onClick={() => setQuery("")} className="nav-link text-sm font-bold">
-                      Clear search
+                  <div className="flex items-center gap-3">
+                    {query && (
+                      <button type="button" onClick={() => setQuery("")} className="nav-link text-sm font-bold text-[#074cbb]">
+                        Clear filter
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleSurpriseMe}
+                      className="rounded-full bg-[#082d70] px-4 py-2 text-xs font-black text-white hover:bg-[#074cbb]"
+                    >
+                      Surprise me
                     </button>
-                  )}
+                  </div>
+                </div>
+
+                {/* Mobile & Desktop swipeable department pill filter strip */}
+                <div className="no-scrollbar mb-7 flex gap-2 overflow-x-auto pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-black transition-all ${
+                      !query
+                        ? "bg-[#074cbb] text-white shadow-sm"
+                        : "border border-[#d0d5dd] bg-white text-[#082d70] hover:border-[#074cbb]"
+                    }`}
+                  >
+                    All ({products.length})
+                  </button>
+                  {categories.map((cat) => {
+                    const active = query.toLowerCase() === cat.label.toLowerCase();
+                    return (
+                      <button
+                        key={cat.label}
+                        type="button"
+                        onClick={() => setQuery(active ? "" : cat.label)}
+                        className={`shrink-0 rounded-full px-4 py-2 text-xs font-black transition-all ${
+                          active
+                            ? "bg-[#074cbb] text-white shadow-sm"
+                            : "border border-[#d0d5dd] bg-white text-[#082d70] hover:border-[#074cbb]"
+                        }`}
+                      >
+                        {cat.number}. {cat.label}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {filteredProducts.length ? (
-                  <div className="grid gap-x-4 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     {filteredProducts.map((product) => (
                       <ProductCard
                         key={product.id}
@@ -836,7 +1015,7 @@ export default function App() {
                 ) : (
                   <div className="rounded-[18px] border border-[#d0d5dd] bg-white p-12 text-center">
                     <h3 className="text-xl font-black">No matches yet</h3>
-                    <p className="mt-2 text-[#667085]">Try furniture, kitchen, electronics, outdoor, or storage.</p>
+                    <p className="mt-2 text-[#667085]">Try browsing one of the 12 departments above.</p>
                     <button
                       type="button"
                       onClick={() => setQuery("")}
@@ -850,35 +1029,36 @@ export default function App() {
             </section>
 
             <section className="mx-auto grid max-w-[1440px] gap-4 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:px-8 lg:py-20">
-              <article className="reveal reveal-left relative min-h-[460px] overflow-hidden rounded-[20px]">
+              <article className="reveal reveal-left relative min-h-[420px] overflow-hidden rounded-[22px] sm:min-h-[460px]">
                 <SmartImage
                   src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=90"
                   alt="Warm modern kitchen"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 p-8 text-white">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-7 text-white sm:p-8">
                   <p className="text-sm font-bold">A kitchen that works harder</p>
-                  <h2 className="mt-2 max-w-lg text-4xl font-black leading-none tracking-[-0.04em]">Small upgrades, big difference.</h2>
-                  <button type="button" onClick={() => applySearchFilter("Kitchen")} className="btn-arrow mt-5 flex items-center gap-2 font-bold">
+                  <h2 className="mt-2 max-w-lg text-3xl font-black leading-none tracking-[-0.04em] sm:text-4xl">
+                    Small upgrades, big difference.
+                  </h2>
+                  <button type="button" onClick={() => applySearchFilter("Furniture & Home")} className="btn-arrow mt-5 flex items-center gap-2 font-bold">
                     Get inspired <Icon name="arrow" />
                   </button>
                 </div>
               </article>
-              <article className="reveal reveal-right flex min-h-[460px] flex-col justify-between rounded-[20px] bg-[#ffd800] p-8 text-[#082d70] sm:p-12">
+              <article className="reveal reveal-right flex min-h-[420px] flex-col justify-between rounded-[22px] bg-[#ffd800] p-8 text-[#082d70] sm:min-h-[460px] sm:p-12">
                 <div className="flex items-center justify-between border-b border-[#082d70]/25 pb-5">
                   <p className="text-xs font-black uppercase tracking-[0.14em]">The Zesty edit · 01</p>
                   <span className="text-sm font-bold">Living room</span>
                 </div>
                 <div>
-                  <p className="max-w-md text-[40px] font-black leading-[0.98] tracking-[-0.05em] sm:text-[52px]">
+                  <p className="max-w-md text-[36px] font-black leading-[0.98] tracking-[-0.05em] sm:text-[52px]">
                     Color, comfort, and room to be yourself.
                   </p>
-                  <CircleArrowButton
-                    onClick={() => applySearchFilter("Furniture")}
-                    ariaLabel="Read the living room edit"
-                    size={22}
-                    className="mt-8 size-14 text-[#082d70] [--circle-fill-ink:#ffd800]"
+                  <PillExpandButton
+                    label="Explore living"
+                    onClick={() => applySearchFilter("Furniture & Home")}
+                    className="mt-7"
                   />
                 </div>
               </article>
@@ -896,9 +1076,9 @@ export default function App() {
             <p className="mt-4 max-w-xs text-sm leading-6 text-blue-100">Good design, useful things, and fair prices for every kind of home.</p>
           </div>
           {[
-            ["Shop", "Furniture", "Kitchen", "Electronics"],
+            ["Shop", "Electronics & Technology", "Furniture & Home", "Travel & Lifestyle"],
             ["Help", "Contact us", "Delivery", "Returns"],
-            ["About", "Our story", "Sustainability", "Careers"],
+            ["About", "Our story", "Moodboard", "Pickup stores"],
           ].map(([heading, ...links]) => (
             <div key={heading}>
               <h3 className="font-black text-[#ffe55c]">{heading}</h3>
@@ -910,6 +1090,7 @@ export default function App() {
                     onClick={() => {
                       if (heading === "Shop") applySearchFilter(link);
                       else if (link === "Delivery") setLocationOpen(true);
+                      else if (link === "Moodboard") setWishlistOpen(true);
                       else setStoreOpen(true);
                     }}
                     className="nav-link w-fit text-left"
@@ -935,17 +1116,19 @@ export default function App() {
       </footer>
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-[#082d70] py-2.5 pl-4 pr-2.5 text-sm font-bold text-white shadow-2xl">
-          <span>{toast}</span>
+        <div className="animate-toast-in fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-[#082d70] py-2.5 pl-4 pr-2.5 text-sm font-bold text-white shadow-2xl">
+          <span>{toast.text}</span>
           <button
             type="button"
             onClick={() => {
+              const target = toast.action;
               setToast(null);
-              setCartOpen(true);
+              if (target === "wishlist") setWishlistOpen(true);
+              else setCartOpen(true);
             }}
             className="rounded-full bg-[#ffd800] px-3.5 py-1 text-xs font-black text-[#082d70]"
           >
-            View cart
+            {toast.action === "wishlist" ? "View saved" : "View cart"}
           </button>
         </div>
       )}
@@ -972,6 +1155,15 @@ export default function App() {
           setCheckoutOpen(true);
         }}
         onClose={() => setCartOpen(false)}
+      />
+
+      <WishlistDrawer
+        open={wishlistOpen}
+        favoriteNames={favorites}
+        onToggleFavorite={toggleFavorite}
+        onAddToCart={(product) => addToCart(product)}
+        onOpenPage={openProductPage}
+        onClose={() => setWishlistOpen(false)}
       />
 
       <CheckoutModal

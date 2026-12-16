@@ -94,7 +94,7 @@ export function CheckoutModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061838]/60 p-3 backdrop-blur-xs sm:p-6"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#061838]/60 p-0 backdrop-blur-xs sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Checkout"
@@ -102,7 +102,7 @@ export function CheckoutModal({
         if (e.target === e.currentTarget && step !== "confirmed") onClose();
       }}
     >
-      <div className="relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-[24px] bg-white shadow-[0_28px_80px_rgba(6,24,56,0.38)]">
+      <div className="animate-modal-in mobile-sheet-in relative max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-[26px] bg-white shadow-[0_28px_80px_rgba(6,24,56,0.38)] sm:rounded-[24px]">
         <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#eaecf0] bg-white px-6 py-4">
           <div className="flex items-center gap-3">
             <span className="grid size-8 place-items-center rounded-full bg-[#ffd800] text-sm font-black text-[#074cbb]">Z</span>

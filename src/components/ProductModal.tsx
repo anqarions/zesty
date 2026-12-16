@@ -44,7 +44,7 @@ export function ProductModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#061838]/55 p-3 backdrop-blur-xs sm:p-6"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-end justify-center bg-[#061838]/55 p-0 backdrop-blur-xs sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={`${product.name} quick view`}
@@ -52,7 +52,7 @@ export function ProductModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-[24px] bg-white shadow-[0_28px_80px_rgba(6,24,56,0.38)] md:grid-cols-2">
+      <div className="animate-modal-in mobile-sheet-in relative grid max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-t-[26px] bg-white shadow-[0_28px_80px_rgba(6,24,56,0.38)] sm:rounded-[24px] md:grid-cols-2">
         <button
           type="button"
           onClick={onClose}

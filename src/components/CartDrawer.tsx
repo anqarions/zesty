@@ -89,7 +89,7 @@ export function CartDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#061838]/50 backdrop-blur-xs"
+      className="animate-backdrop-in fixed inset-0 z-50 flex justify-end bg-[#061838]/50 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Shopping cart"
@@ -97,7 +97,7 @@ export function CartDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-md flex-col bg-white shadow-[-20px_0_60px_rgba(6,24,56,0.28)]">
+      <div className="animate-drawer-in flex h-full w-full max-w-md flex-col bg-white shadow-[-20px_0_60px_rgba(6,24,56,0.28)]">
         <div className="flex items-center justify-between border-b border-[#eaecf0] px-6 py-4">
           <div className="flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-full bg-[#e8f1fe] text-[#074cbb]">

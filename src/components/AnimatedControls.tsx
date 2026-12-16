@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-/** Video 1 + Video 2: "+ Add to cart" -> ripple & text lift -> solid cart icon -> green circle check */
+/** Video 1 + Video 2: "+ Add to cart" -> inner concentric ripple & text lift -> solid cart icon -> green circle check */
 export function AddToCartButton({
   onClick,
   label = "Add to cart",
@@ -13,6 +13,7 @@ export function AddToCartButton({
   variant?: "dark" | "blue";
 }) {
   const [phase, setPhase] = useState<"idle" | "cart" | "done">("idle");
+  const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -21,18 +22,26 @@ export function AddToCartButton({
     };
   }, []);
 
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX ? e.clientX - rect.left : rect.width / 2;
+    const y = e.clientY ? e.clientY - rect.top : rect.height / 2;
+    setRipple({ x, y, id: Date.now() });
+
     onClick();
     timers.current.forEach((t) => window.clearTimeout(t));
     setPhase("cart");
-    const t1 = window.setTimeout(() => setPhase("done"), 620);
-    const t2 = window.setTimeout(() => setPhase("idle"), 1650);
+    const t1 = window.setTimeout(() => setPhase("done"), 640);
+    const t2 = window.setTimeout(() => {
+      setPhase("idle");
+      setRipple(null);
+    }, 1700);
     timers.current = [t1, t2];
   };
 
   const baseBg =
     phase === "done"
-      ? "bg-[#5ea818] text-white shadow-[0_8px_20px_rgba(94,168,24,0.32)]"
+      ? "bg-[#5ea818] text-white shadow-[0_10px_24px_rgba(94,168,24,0.34)]"
       : variant === "dark"
         ? "bg-[#111317] text-white shadow-[0_8px_20px_rgba(16,24,40,0.22)] hover:bg-[#1e232b]"
         : "bg-[#074cbb] text-white shadow-[0_8px_20px_rgba(7,76,187,0.24)] hover:bg-[#063b90]";
@@ -40,13 +49,30 @@ export function AddToCartButton({
   return (
     <button
       type="button"
+      data-no-ripple
       onClick={handleClick}
       aria-label={label}
-      className={`relative flex h-11 items-center justify-center overflow-hidden rounded-xl px-4 text-sm font-bold tracking-tight transition-colors duration-200 ${baseBg} ${className}`}
+      className={`relative flex h-11 items-center justify-center overflow-hidden rounded-xl px-4 text-sm font-bold tracking-tight transition-colors duration-250 ${baseBg} ${className}`}
     >
+      {ripple && (
+        <span
+          key={ripple.id}
+          aria-hidden="true"
+          className="pointer-events-none absolute rounded-full border-2 border-white/45 bg-white/15"
+          style={{
+            left: ripple.x,
+            top: ripple.y,
+            width: 12,
+            height: 12,
+            transform: "translate(-50%, -50%) scale(0)",
+            animation: "ripple-ring-expand 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
+          }}
+        />
+      )}
+
       <span
         className={`flex items-center gap-1.5 whitespace-nowrap transition-all duration-250 ease-out ${
-          phase === "idle" ? "translate-y-0 opacity-100" : "-translate-y-6 opacity-0"
+          phase === "idle" ? "translate-y-0 opacity-100" : "-translate-y-7 opacity-0"
         }`}
       >
         <span className="text-base leading-none font-semibold">+</span>
@@ -126,7 +152,7 @@ export function PillExpandButton({
       onClick={onClick}
       className={`pill-expand-btn group text-xs sm:text-[13px] ${className}`}
     >
-      <span className="pill-expand-icon" aria-hidden="true">
+      <span className="pill-expand-icon relative" aria-hidden="true">
         <svg
           width="17"
           height="17"
@@ -136,7 +162,7 @@ export function PillExpandButton({
           strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="transition-all duration-200 group-hover:hidden"
+          className="transition-all duration-250 group-hover:scale-75 group-hover:opacity-0 group-active:scale-75 group-active:opacity-0"
         >
           <path d="m9 6 6 6-6 6" />
         </svg>
@@ -149,7 +175,7 @@ export function PillExpandButton({
           strokeWidth="2.4"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="hidden transition-all duration-200 group-hover:block"
+          className="absolute scale-75 opacity-0 transition-all duration-250 group-hover:scale-100 group-hover:opacity-100 group-active:scale-100 group-active:opacity-100"
         >
           <path d="M5 12h14" />
           <path d="m13 6 6 6-6 6" />

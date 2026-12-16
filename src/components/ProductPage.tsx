@@ -41,7 +41,7 @@ export function ProductPage({
   const savings = product.oldPrice - product.price;
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
+    <div key={product.id} className="animate-page-in mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
       <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs font-bold text-[#667085]">
         <button type="button" onClick={onBack} className="inline-flex items-center gap-1.5 text-[#074cbb] hover:underline">
           <Icon name="arrow-left" size={15} /> Back to shop
